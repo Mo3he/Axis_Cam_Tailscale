@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## 1.104.8 - 2026-11-29
 
+- **Known issue (non-ROOT variants):** devices on your tailnet can reach the
+  camera's loopback-only HTTP and SOCKS5 proxies and read the app's settings
+  through its Tailscale IP. Restrict access to the camera with Tailscale ACLs
+  until this is fixed (see Ports & security in the README).
 - Update to upstream 1.104.7.
 - Settings can no longer hold a line break, whoever set it (settings page,
   API or `param.cgi`): the app removes it within 30 s. AXIS OS cannot read a
