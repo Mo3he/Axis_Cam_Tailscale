@@ -5,6 +5,10 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.104.9 - 2026-11-29
+
+- Update to upstream 1.104.7.
+
 ## 1.104.8 - 2026-11-29
 
 - **Known issue (non-ROOT variants):** devices on your tailnet can reach the
