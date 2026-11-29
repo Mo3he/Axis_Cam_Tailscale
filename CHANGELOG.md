@@ -5,6 +5,13 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- Settings can no longer hold a line break, whoever set it (settings page,
+  API or `param.cgi`): the app removes it within 30 s. AXIS OS cannot read a
+  line break back from a setting, so the next install or upgrade failed,
+  AXIS OS removed the app, and installing it again could fail the same way.
+
 ## 1.104.7 - 2026-11-13
 
 - Update to upstream 1.104.7.
