@@ -139,10 +139,20 @@ camera (System -> Network -> Global proxies; System -> MQTT -> Broker). For
 SOCKS5-aware apps, set their proxy to `127.0.0.1:<port>`.
 
 > **Security:** the proxies bind to **loopback only** (`127.0.0.1`), so they are
-> not exposed on the camera's network interface, the least-exposed of the VPN
-> ACAPs. The active proxy addresses are shown in the **Proxy Configuration** card
-> of the web UI. If you change a port that is already in use, the app logs an
-> error and exits rather than silently falling back.
+> not exposed on the camera's network interface. The active proxy addresses are
+> shown in the **Proxy Configuration** card of the web UI. If you change a port
+> that is already in use, the app logs an error and exits rather than silently
+> falling back.
+
+> [!WARNING]
+> **Known issue (non-ROOT variants):** other devices on your tailnet can reach
+> these loopback-only services through the camera's Tailscale IP: the HTTP and
+> SOCKS5 proxies, and the app's settings API, which has no login of its own
+> (its settings, including the Tailscale server, can be read). In userspace
+> networking, `tailscaled` delivers connections to the node's own Tailscale IP
+> to `127.0.0.1`, and has no setting to turn that off. Until this is fixed, use
+> [Tailscale ACLs](https://tailscale.com/kb/1018/acls) so that only devices you
+> trust can reach the camera.
 
 ## Accessing Tailnet services from the camera
 
