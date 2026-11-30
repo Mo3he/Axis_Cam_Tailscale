@@ -78,8 +78,8 @@ Device tests of v1.104.10 (2026-11-30) on real cameras:
 | Device | AXIS OS | Architecture | Result |
 |---|---|---|---|
 | AXIS P7304 Video Encoder | 11.11.238 | armv7hf | passed |
-| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed (12 skipped, see the test log) |
-| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed (1 skipped, see the test log) |
+| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed (12 skipped) |
+| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed (1 skipped) |
 | AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
 
 The P3288-LV is logged in to a real tailnet, so the tests that join a throwaway test server were skipped there; they ran on the other cameras.
