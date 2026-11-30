@@ -73,7 +73,7 @@ access for third-party applications). Learn more:
 
 ### Tested on
 
-Device tests of v1.104.10 (2026-11-30) on real cameras:
+Device tests of v1.104.7-1 (2026-11-30) on real cameras:
 
 | Device | AXIS OS | Architecture | Result |
 |---|---|---|---|
