@@ -34,6 +34,7 @@ jobs:
       build: ${{ steps.decide.outputs.build }}
       release: ${{ steps.decide.outputs.release }}
       version: ${{ steps.decide.outputs.version }}
+      tag: ${{ steps.decide.outputs.tag }}
       upstream: ${{ steps.decide.outputs.upstream }}
     steps:
       - uses: actions/checkout@v7
@@ -51,12 +52,13 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
       UPSTREAM_VERSION: ${{ needs.check.outputs.upstream }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Apply version and upstream pins
-        run: ./ci/apply-version.sh "$VERSION" "$UPSTREAM_VERSION"
+        run: ./ci/apply-version.sh "$VERSION" "$UPSTREAM_VERSION" "${TAG#v}"
 
       # Repos without a tests/run.sh simply skip this.
       - name: Run unit tests
@@ -134,6 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -151,8 +154,8 @@ jobs:
       - name: Create or refresh draft release
         run: |
           set -euo pipefail
-          tag="v$VERSION"
-          ./ci/release-notes.sh "$VERSION" "${{ needs.check.outputs.upstream }}" > /tmp/notes.md
+          tag="${TAG:-v$VERSION}"
+          ./ci/release-notes.sh "${tag#v}" "${{ needs.check.outputs.upstream }}" > /tmp/notes.md
           cat /tmp/notes.md
           if gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx true; then
             gh release upload "$tag" releases/*.eap --clobber
@@ -163,6 +166,6 @@ jobs:
           else
             gh release create "$tag" releases/*.eap \
               --draft \
-              --title "Tailscale VPN $VERSION" \
+              --title "Tailscale VPN ${tag#v}" \
               --notes-file /tmp/notes.md
           fi

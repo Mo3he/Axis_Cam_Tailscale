@@ -5,8 +5,14 @@
 # prints the decision so it can be run locally to preview.
 #
 # Policies:
-#   mirror  the ACAP version follows the upstream version exactly.
+#   mirror  the ACAP version follows the upstream version exactly. A release
+#           of our own changes on the same upstream adds a suffix:
+#           <upstream>-1, -2, ... (AXIS OS installs and shows it). A version
+#           already ahead of upstream (from before this rule) is kept until
+#           upstream passes it.
 #   patch   upstream is tracked through a pin; our own last digit is bumped.
+#
+# Outputs version and tag (always v<version>).
 
 set -euo pipefail
 
@@ -123,24 +129,14 @@ if [ -n "$INPUT_VERSION" ]; then
 	BUILD=true
 	RELEASE=true
 elif [ "$POLICY" = mirror ]; then
-	if [ -n "$UPSTREAM" ] && [ "$UPSTREAM" != "$CURRENT" ]; then
-		if version_gt "$UPSTREAM" "$CURRENT"; then
-			# Upstream is ahead: adopt its version.
-			TARGET="$UPSTREAM"
-			BUILD=true
-			RELEASE=true
-		elif [ "$UPSTREAM" != "$(pinned_upstream)" ]; then
-			# Our line already ran past upstream, so keep moving forward on it
-			# rather than emitting a lower version that clashes with old tags.
-			TARGET=$(bump_patch "$CURRENT")
-			BUILD=true
-			RELEASE=true
-		fi
+	if [ -n "$UPSTREAM" ] && version_gt "$UPSTREAM" "${CURRENT%%-*}"; then
+		# Upstream is ahead: adopt its version.
+		TARGET="$UPSTREAM"
+		BUILD=true
+		RELEASE=true
 	elif [ -n "$UPSTREAM" ] && [ -n "$(pinned_upstream)" ] && [ "$UPSTREAM" != "$(pinned_upstream)" ]; then
-		# Upstream caught up with a version we already used for a release of
-		# our own changes, so its release would otherwise be skipped. Build it
-		# as the next patch version.
-		TARGET=$(bump_patch "$CURRENT")
+		# Upstream moved without passing our version (a line kept ahead of
+		# it): build the new upstream as the next suffix of the same version.
 		BUILD=true
 		RELEASE=true
 	fi
@@ -163,24 +159,33 @@ if [ "$INPUT_FORCE" = true ]; then
 	RELEASE=true
 fi
 
-# Never aim at a version that is already published. Stepping forward here means
-# a long build is not wasted only to be rejected by the release job. An explicit
-# version input is respected as given.
+# Never aim at a version that is already published. Stepping forward here
+# means a long build is not wasted only to be rejected by the release job:
+# mirror repos step the suffix (1.104.7-1, -2, ...), others the patch. An
+# explicit version input is respected as given.
 if [ "$RELEASE" = true ] && [ -z "$INPUT_VERSION" ] && command -v gh >/dev/null 2>&1; then
 	attempts=0
 	while [ "$attempts" -lt 20 ] &&
 		gh release view "v$TARGET" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; do
 		echo "v$TARGET is already published; stepping forward"
-		TARGET=$(bump_patch "$TARGET")
 		attempts=$((attempts + 1))
+		if [ "$POLICY" = mirror ]; then
+			suffix=0
+			case $TARGET in *-*) suffix=${TARGET##*-} ;; esac
+			TARGET="${TARGET%%-*}-$((suffix + 1))"
+		else
+			TARGET=$(bump_patch "$TARGET")
+		fi
 	done
 fi
+TAG="v$TARGET"
 
 cat <<EOF
 policy   : $POLICY
 current  : $CURRENT
 upstream : ${UPSTREAM:-n/a}
 target   : $TARGET
+tag      : $TAG
 build    : $BUILD
 release  : $RELEASE
 EOF
@@ -190,6 +195,7 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
 		echo "build=$BUILD"
 		echo "release=$RELEASE"
 		echo "version=$TARGET"
+		echo "tag=$TAG"
 		echo "upstream=$UPSTREAM"
 	} >>"$GITHUB_OUTPUT"
 fi

@@ -3,7 +3,11 @@
 # Write a version into every place this repo records it and refresh the
 # upstream pins declared in .acap.json.
 #
-# Usage: ci/apply-version.sh <version> [upstream-version]
+# Usage: ci/apply-version.sh <version> [upstream-version] [release]
+#
+# release names the CHANGELOG.md section; it defaults to the version. A
+# mirror repo's own release of an unchanged upstream is <upstream>-N
+# (1.104.7-1).
 
 set -euo pipefail
 
@@ -11,11 +15,13 @@ cd "$(dirname "$0")/.."
 
 VERSION=${1:?version required}
 UPSTREAM=${2:-}
+RELEASE=${3:-$VERSION}
 
 CONFIG=.acap.json
 cfg() { jq -r "$1" "$CONFIG"; }
 
-IFS='.' read -r MAJOR MINOR MICRO <<<"$VERSION"
+# ACAP 3 version fields are numbers: a release suffix (1.104.7-1) is left out.
+IFS='.' read -r MAJOR MINOR MICRO <<<"${VERSION%%-*}"
 
 while IFS= read -r manifest; do
 	[ -n "$manifest" ] || continue
@@ -88,7 +94,7 @@ while IFS= read -r page; do
 	echo "installed-version $VERSION -> $page"
 done < <(grep -rl 'acap:installed-version' --include='*.html' . 2>/dev/null || true)
 
-if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${VERSION}\]?" CHANGELOG.md; then
+if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${RELEASE}\]?( |$)" CHANGELOG.md; then
 	first_heading=$(grep -n -m1 '^## ' CHANGELOG.md | cut -d: -f1 || true)
 	rest_start=$first_heading
 	# Notes collected under a leading "## Unreleased" ship with this version.
@@ -112,9 +118,11 @@ if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${VERSION}\]?" CHANGELOG.md; then
 			cat CHANGELOG.md
 			echo
 		fi
-		echo "## ${VERSION} - $(date +%Y-%m-%d)"
+		echo "## ${RELEASE} - $(date +%Y-%m-%d)"
 		echo
-		if [ -n "$UPSTREAM" ]; then
+		if [ "${RELEASE%%-*}" != "$RELEASE" ]; then
+			echo "- Changes to the app; still upstream ${UPSTREAM:-${RELEASE%%-*}}."
+		elif [ -n "$UPSTREAM" ]; then
 			echo "- Update to upstream ${UPSTREAM}."
 		else
 			echo "- Release ${VERSION}."
@@ -126,5 +134,5 @@ if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${VERSION}\]?" CHANGELOG.md; then
 		fi
 	} >"$tmp"
 	mv "$tmp" CHANGELOG.md
-	echo "changelog entry added for $VERSION"
+	echo "changelog entry added for $RELEASE"
 fi
