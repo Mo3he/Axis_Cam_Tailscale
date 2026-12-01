@@ -292,7 +292,7 @@
   </nav>
   <header class="hero">
     <div class="kicker"><span class="k">Tailscale VPN &middot; ACAP</span><span class="pill">Stable</span><span class="pill">Easy setup</span><span class="pill ver" id="heroVer">v1.104.7-1 &middot; Updated 30 Nov 2026</span></div>
-    <h1>Reach your Axis <span class="dev" id="heroWord">device</span> through <span>Tailscale</span></h1>
+    <h1>Reach your Axis <span class="dev" id="heroWord">camera</span> through <span>Tailscale</span></h1>
     <p>Add an Axis device to your tailnet, then use the app's supported proxies to reach device services from your other devices.</p>
       <p class="devices">Works on Axis cameras, door stations, intercoms, speakers, radars and encoders.</p>
     <p class="notice"><strong>Disclaimer:</strong> This is an independent, community-developed ACAP package and is <strong>not an official Axis Communications product</strong>. It is not affiliated with, endorsed by, or supported by Axis Communications AB. Use at your own risk.</p>
@@ -524,7 +524,7 @@
 
       var word = document.getElementById('heroWord');
       if (word && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        var words = ["device", "door station", "intercom", "speaker", "radar", "encoder"], w = 0, h1 = word.closest('h1'), longest = words.reduce(function (a, b) { return b.length > a.length ? b : a; });
+        var words = ["camera", "door station", "intercom", "speaker", "radar", "encoder", "device"], w = 0, h1 = word.closest('h1'), longest = words.reduce(function (a, b) { return b.length > a.length ? b : a; });
         // Fix line breaks for the longest word so shorter words never pull text between lines.
         function lockLines(h, word, longest) {
           var old = h.querySelectorAll('br.lb'), i;
