@@ -233,7 +233,7 @@
     .pill.ver { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); }
     .top .hero h1 { font-size:clamp(2.3rem,5vw,4rem); letter-spacing:-.03em; line-height:1.08; margin-bottom:1rem; }
     .top .hero h1 span { color:var(--hl); }
-    .top .hero h1 .dev { display:inline-block; color:#fff; transition:opacity .25s,transform .25s; }
+    .top .hero h1 .dev { display:inline-block; white-space:nowrap; color:#fff; transition:opacity .25s,transform .25s; }
     .top .hero p { color:#d7e2ff; margin:0 0 1.25rem; max-width:68ch; font-size:1.15rem; }
     .top .hero p.notice { font-size:.9rem; max-width:88ch; padding:.6rem .9rem; border-radius:.6rem; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.3); color:#fff; margin-bottom:1.5rem; }
     .top .hero-buttons { justify-content:flex-start; }
@@ -524,7 +524,41 @@
 
       var word = document.getElementById('heroWord');
       if (word && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        var words = ["device", "camera", "door station", "intercom", "speaker", "radar", "encoder"], w = 0;
+        var words = ["device", "door station", "intercom", "speaker", "radar", "encoder"], w = 0, h1 = word.closest('h1'), longest = words.reduce(function (a, b) { return b.length > a.length ? b : a; });
+        // Fix line breaks for the longest word so shorter words never pull text between lines.
+        function lockLines(h, word, longest) {
+          var old = h.querySelectorAll('br.lb'), i;
+          for (i = 0; i < old.length; i++) old[i].remove();
+          h.normalize();
+          var cur = word.textContent;
+          word.textContent = longest; h.style.textWrap = '';
+          var walk = document.createTreeWalker(h, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+            if (n === word) return NodeFilter.FILTER_ACCEPT;
+            if (word.contains(n)) return NodeFilter.FILTER_REJECT;
+            return n.nodeType === 3 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+          } });
+          var toks = [], n, m, re, r;
+          while ((n = walk.nextNode())) {
+            if (n === word) { toks.push({ top: word.getBoundingClientRect().top, el: word }); continue; }
+            re = /\S+/g;
+            while ((m = re.exec(n.data))) {
+              r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+              toks.push({ top: r.getClientRects()[0].top, node: n, off: m.index });
+            }
+          }
+          var tol = parseFloat(getComputedStyle(h).fontSize) / 2, brk = [];
+          for (i = 1; i < toks.length; i++) if (toks[i].top - toks[i - 1].top > tol) brk.push(toks[i]);
+          for (i = brk.length - 1; i >= 0; i--) {
+            var b = document.createElement('br'); b.className = 'lb';
+            var at = brk[i].el || brk[i].node.splitText(brk[i].off);
+            at.parentNode.insertBefore(b, at);
+          }
+          h.style.textWrap = 'wrap';
+          word.textContent = cur;
+        }
+        lockLines(h1, word, longest);
+        var resizeTimer;
+        addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { lockLines(h1, word, longest); }, 150); });
         setInterval(function () {
           w = (w + 1) % words.length;
           word.style.opacity = '0'; word.style.transform = 'translateY(8px)';
