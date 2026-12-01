@@ -12,7 +12,7 @@ This repository provides an **ACAP package** that installs the
 [Tailscale VPN client](https://tailscale.com/) on Axis cameras, for secure remote
 access without extra hardware or complex network configuration.
 
-**[Visit the Homepage](https://mo3he.github.io/Axis_Cam_Tailscale/)**
+**[Visit the Homepage](https://axis.mohome.net/Axis_Cam_Tailscale/)**
 
 > **Disclaimer:** Independent, community-developed ACAP package. Not an official
 > Axis product and not affiliated with, endorsed by, or supported by Axis
