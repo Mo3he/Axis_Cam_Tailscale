@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tailscale VPN for Axis Cameras</title>
-  <meta name="description" content="Connect Axis cameras to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
-  <link rel="canonical" href="https://mo3he.github.io/Axis_Cam_Tailscale/">
+  <title>Tailscale VPN for Axis Devices</title>
+  <meta name="description" content="Connect Axis devices to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
+  <link rel="canonical" href="https://axis.mohome.net/Axis_Cam_Tailscale/">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://mo3he.github.io/Axis_Cam_Tailscale/">
-  <meta property="og:title" content="Tailscale VPN for Axis Cameras">
-  <meta property="og:description" content="Connect Axis cameras to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
+  <meta property="og:url" content="https://axis.mohome.net/Axis_Cam_Tailscale/">
+  <meta property="og:title" content="Tailscale VPN for Axis Devices">
+  <meta property="og:description" content="Connect Axis devices to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Tailscale VPN for Axis Cameras">
-  <meta name="twitter:description" content="Connect Axis cameras to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
+  <meta name="twitter:title" content="Tailscale VPN for Axis Devices">
+  <meta name="twitter:description" content="Connect Axis devices to your Tailscale network for private remote access, with proxy options and optional subnet routing.">
   <style>
     :root {
       --bg: #0f1117;
@@ -97,6 +97,31 @@
     .story .q::before { content: "\201C"; color: var(--accent); margin-right: 0.1rem; }
     .story .q::after { content: "\201D"; color: var(--accent); margin-left: 0.05rem; }
     .story p { color: var(--muted); font-size: 0.95rem; }
+    .hero-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 2rem; margin: -0.5rem auto 2rem; }
+    .hero-stats div { text-align: center; }
+    .hero-stats strong { display: block; font-size: 1.7rem; line-height: 1.1; color: var(--text); }
+    .hero-stats span { font-size: 0.85rem; color: var(--muted); }
+    .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+    .rule { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
+    .rule h3 { font-size: 1.1rem; line-height: 1.35; margin-bottom: 0.15rem; }
+    .rule-row { display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.75rem; align-items: start; font-size: 0.93rem; }
+    .rule-row p, .rule-row ul { color: var(--muted); margin: 0; }
+    .rule-row ul { padding-left: 1.1rem; }
+    .rule-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; border-radius: 6px; padding: 0.2rem 0.3rem; margin-top: 0.1rem; }
+    .rule-tag.when { background: rgba(79, 143, 247, 0.14); color: var(--accent); }
+    .rule-tag.if { background: rgba(217, 130, 30, 0.15); color: #d9821e; }
+    .rule-tag.then { background: rgba(34, 197, 94, 0.14); color: #16a34a; }
+    .rule .rule-note { margin-top: auto; padding-top: 0.4rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+    .more-link { text-align: center; margin-top: 1.75rem; font-weight: 600; }
+    .catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .cat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .cat.wide { grid-column: 1 / -1; }
+    .cat-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 1.75rem; }
+    .cat h3 { font-size: 1.05rem; margin-bottom: 0.2rem; }
+    .cat > p { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.9rem; }
+    .cat h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.9rem 0 0.45rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0; }
+    .chips li { font-size: 0.85rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem 0.7rem; }
     /* Flow diagram */
     .flow { display: grid; grid-template-columns: 1fr auto 1.15fr auto 1fr; align-items: stretch; gap: 0.75rem; }
     .flow-col { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
@@ -124,6 +149,8 @@
     .url { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sample { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--amber); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 0.15rem 0.5rem; white-space: nowrap; }
     .browser iframe { display: block; width: 100%; border: 0; background: #fff; }
+    .browser.bare { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+    .browser.bare iframe { background: transparent; }
     .preview-foot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: 0.85rem; margin-top: 0.9rem; }
     /* Features */
     .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
@@ -187,37 +214,95 @@
       .dots { display: none; }
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    /* ---- hub style ---- */
+    :root { --bg:#0d121a; --surface:#161e2a; --surface-2:#1d2735; --border:#2f3b4b; --text:#eef2f9; --muted:#b0bccc; --accent:#8db6ff; --accent-hover:#b3ceff; --accent-soft:rgba(141,182,255,.12); --accent-line:rgba(141,182,255,.3); --radius:1rem; }
+    [data-theme="light"] { --bg:#f4f6fa; --surface:#fff; --surface-2:#eef1f6; --border:#d5dce6; --text:#152033; --muted:#4f5d70; --accent:#1553c7; --accent-hover:#0e3f9c; --accent-soft:rgba(21,83,199,.07); --accent-line:rgba(21,83,199,.22); }
+    body { font:100%/1.55 system-ui,sans-serif; }
+    a { text-underline-offset:.2em; }
+    .wrap { max-width:76rem; padding:0 clamp(1rem,4vw,3rem); }
+    .top { color:#fff; background:var(--hero); }
+    .top a { color:#fff; }
+    .top nav { max-width:none; padding:1.25rem 0; }
+    .top nav .crumb { font-weight:700; text-decoration:underline; }
+    .top nav .links a { color:#fff; text-decoration:underline; font-size:1rem; }
+    .top .theme-toggle { border-color:rgba(255,255,255,.35); color:#fff; }
+    .top .hero { text-align:left; max-width:none; margin:0; padding:clamp(1.5rem,5vw,3.5rem) 0 clamp(2.5rem,5vw,4rem); }
+    .kicker { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:1rem; }
+    .kicker .k { font-size:.8rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#d7e2ff; }
+    .pill { font-size:.75rem; font-weight:700; letter-spacing:0; text-transform:none; padding:.15rem .6rem; border-radius:1rem; background:#daf5e6; color:#0d5a33; }
+    .pill.ver { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); }
+    .top .hero h1 { font-size:clamp(2.3rem,5vw,4rem); letter-spacing:-.03em; line-height:1.08; margin-bottom:1rem; }
+    .top .hero h1 span { color:var(--hl); }
+    .top .hero h1 .dev { display:inline-block; color:#fff; transition:opacity .25s,transform .25s; }
+    .top .hero p { color:#d7e2ff; margin:0 0 1.25rem; max-width:68ch; font-size:1.15rem; }
+    .top .hero p.notice { font-size:.9rem; max-width:88ch; padding:.6rem .9rem; border-radius:.6rem; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.3); color:#fff; margin-bottom:1.5rem; }
+    .top .hero-buttons { justify-content:flex-start; }
+    .top .btn-primary { background:#fff; color:var(--ink); }
+    .top .btn-primary:hover { background:#e3ebff; color:var(--ink); }
+    .top .btn-outline { border-color:rgba(255,255,255,.45); color:#fff; }
+    .top .btn-outline:hover { background:rgba(255,255,255,.12); color:#fff; }
+    .subnav { position:sticky; top:0; z-index:5; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); }
+    .subnav .wrap { display:flex; gap:.5rem; overflow-x:auto; padding-top:.6rem; padding-bottom:.6rem; }
+    .subnav a { white-space:nowrap; padding:.35rem .9rem; border-radius:2rem; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:.92rem; }
+    .subnav a:hover { border-color:var(--c); color:var(--text); }
+    section { padding:3rem 0 0; scroll-margin-top:3.5rem; }
+    main { padding-bottom:1rem; }
+    .section-head { text-align:left; max-width:none; margin:0 0 1.25rem; }
+    .section-head .eyebrow { display:none; }
+    .section-head h2 { font-size:1.75rem; display:flex; align-items:center; gap:.6rem; letter-spacing:-.03em; }
+    .section-head h2::before { content:""; flex:none; width:.7rem; height:1.6rem; border-radius:.3rem; background:var(--c); }
+    .section-head p { max-width:65ch; }
+    .story, .flow-col, .feature-card, .download-card, .faq details, .rule, .cat, .step { border-radius:1rem !important; }
+    .story .q::before, .story .q::after { color:var(--c); }
+    .flow-col.core { border-color:var(--c); }
+    .browser { border-radius:1rem; }
+    footer { max-width:76rem; text-align:left; display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem 2rem; padding:1.5rem clamp(1rem,4vw,3rem); margin-top:4rem; border-top:1px solid var(--border); font-size:.92rem; }
+    footer .footer-links { justify-content:flex-start; margin:0; gap:.5rem 1.25rem; }
+    footer .footer-links a { text-decoration:underline; }
+    footer > p { width:100%; }
+    .node { border-left:3px solid var(--c); }
+    .feature-card { border-top:3px solid var(--c) !important; }
+    .top .hero p.devices { font-size:.95rem; font-weight:600; color:var(--hl); margin-top:-.5rem; }
+    .pill.beta { background:#fde7c2; color:#7a4300; }
+    .pill.adv { background:#e6e0ff; color:#3d2a85; }
+    .top .hero-stats { justify-content:flex-start; margin:0 0 1.25rem; }
+    .top .hero-stats div { text-align:left; }
+    .top .hero-stats strong { color:#fff; }
+    .top .hero-stats span { color:#d7e2ff; }
+    .rule-tag.when { color:var(--c); background:color-mix(in srgb,var(--c) 14%,transparent); }
+    @media (max-width: 640px) {
+      .top .hero-buttons { flex-direction:row; align-items:flex-start; }
+      .top nav { padding:1rem 0; }
+    }
+    :root { --c:#9d9dff; --hero:radial-gradient(ellipse at 92% 10%,#6262ed 0,transparent 62%),linear-gradient(120deg,#171738,#30308a 65%,#4545b5); --hl:#d5d5ff; --ink:#13306b; } [data-theme="light"] { --c:#5b5bf0; }
   </style>
 </head>
 <body>
+  <div class="top"><div class="wrap">
   <nav>
-    <div class="logo">Tailscale VPN + Axis<small><a href="https://mo3he.github.io/">Part of Mo3he's Axis camera projects</a></small></div>
+    <a class="crumb" href="https://axis.mohome.net/#access">&larr; All projects &middot; Remote access</a>
     <div class="links">
-      <a href="#how" class="opt">How it works</a>
-      <a href="#preview">Try it</a>
-      <a href="#download">Download</a>
+      <a href="/about/" class="opt">About &amp; contact</a>
       <a href="https://github.com/Mo3he/Axis_Cam_Tailscale" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/sponsors/Mo3he" target="_blank" rel="noopener" class="sponsor opt">Sponsor</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
         <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
     </div>
   </nav>
-
   <header class="hero">
-    <div class="badge">Open Source &middot; ACAP for Axis devices</div>
-    <h1>Reach your Axis camera through <span>Tailscale</span></h1>
-    <p>Add an Axis camera to your tailnet, then use the app's supported proxies to reach camera services from your other devices.</p>
+    <div class="kicker"><span class="k">Tailscale VPN &middot; ACAP</span><span class="pill">Stable</span><span class="pill">Easy setup</span><span class="pill ver" id="heroVer">v1.104.7-1 &middot; Updated 30 Nov 2026</span></div>
+    <h1>Reach your Axis <span class="dev" id="heroWord">device</span> through <span>Tailscale</span></h1>
+    <p>Add an Axis device to your tailnet, then use the app's supported proxies to reach device services from your other devices.</p>
+      <p class="devices">Works on Axis cameras, door stations, intercoms, speakers, radars and encoders.</p>
+    <p class="notice"><strong>Disclaimer:</strong> This is an independent, community-developed ACAP package and is <strong>not an official Axis Communications product</strong>. It is not affiliated with, endorsed by, or supported by Axis Communications AB. Use at your own risk.</p>
     <div class="hero-buttons">
       <a href="#preview" class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg> Try the live preview</a>
       <a href="#download" class="btn btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download</a>
     </div>
   </header>
-
-  <div class="disclaimer"><div>
-    <strong>Disclaimer:</strong> This is an independent, community-developed ACAP package and is <strong>not an official Axis Communications product</strong>. It is not affiliated with, endorsed by, or supported by Axis Communications AB. Use at your own risk.
   </div></div>
+  <div class="subnav" role="navigation" aria-label="On this page"><div class="wrap"><a href="#why">Why use it</a><a href="#how">How it works</a><a href="#preview">Preview</a><a href="#features">Features</a><a href="#download">Download</a><a href="#install">Install</a><a href="#faq">Questions</a></div></div>
 
   <main>
     <section id="why">
@@ -228,9 +313,9 @@
           <p>These examples show what the app can do and where it fits into an existing setup.</p>
         </div>
         <div class="story-grid">
-          <div class="story"><div class="q">I need private remote access</div><p>Add the camera to your tailnet and authenticate with a URL or auth key.</p></div>
-          <div class="story"><div class="q">I want to reach camera services</div><p>Use local HTTP or SOCKS proxies and configure the access pattern supported by the app.</p></div>
-          <div class="story"><div class="q">I want a camera to advertise a route</div><p>Configure subnet-route or exit-node options where the network and device support them.</p></div>
+          <div class="story"><div class="q">I need private remote access</div><p>Add the device to your tailnet and authenticate with a URL or auth key.</p></div>
+          <div class="story"><div class="q">I want to reach device services</div><p>Use local HTTP or SOCKS proxies and configure the access pattern supported by the app.</p></div>
+          <div class="story"><div class="q">I want a device to advertise a route</div><p>Configure subnet-route or exit-node options where the network and device support them.</p></div>
         </div>
       </div>
     </section>
@@ -239,24 +324,24 @@
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">How it works</span>
-          <h2>The camera joins your tailnet</h2>
-          <p>The standard ACAP uses userspace networking; camera-side proxy support lets compatible clients reach tailnet services.</p>
+          <h2>The device joins your tailnet</h2>
+          <p>The standard ACAP uses userspace networking; device-side proxy support lets compatible clients reach tailnet services.</p>
         </div>
         <div class="flow">
           <div class="flow-col">
             <h3>Your tailnet</h3>
-            <div class="node"><span class="i" aria-hidden="true">🔑</span><div><strong>Tailscale account</strong><span>Authenticate the camera into a tailnet you control</span></div></div>
+            <div class="node"><div><strong>Tailscale account</strong><span>Authenticate the device into a tailnet you control</span></div></div>
           </div>
           <div class="flow-link"><span class="arrow" aria-hidden="true"></span><small>authenticated tailnet</small></div>
           <div class="flow-col core">
-            <h3>Tailscale VPN, on the camera</h3>
-            <div class="node"><span class="i" aria-hidden="true">🔒</span><div><strong>Encrypted tailnet link</strong><span>Userspace networking in the standard build</span></div></div>
-            <div class="node"><span class="i" aria-hidden="true">🧦</span><div><strong>Local proxies</strong><span>HTTP and SOCKS access for supported applications</span></div></div>
+            <h3>Tailscale VPN, on the device</h3>
+            <div class="node"><div><strong>Encrypted tailnet link</strong><span>Userspace networking in the standard build</span></div></div>
+            <div class="node"><div><strong>Local proxies</strong><span>HTTP and SOCKS access for supported applications</span></div></div>
           </div>
-          <div class="flow-link"><span class="arrow" aria-hidden="true"></span><small>proxy-based camera access</small></div>
+          <div class="flow-link"><span class="arrow" aria-hidden="true"></span><small>proxy-based device access</small></div>
           <div class="flow-col">
             <h3>Your devices</h3>
-            <div class="node"><span class="i" aria-hidden="true">📱</span><div><strong>Tailnet peers</strong><span>Reach the camera through configured proxies and services</span></div></div>
+            <div class="node"><div><strong>Tailnet peers</strong><span>Reach the device through configured proxies and services</span></div></div>
           </div>
         </div>
         <p class="flow-note">The preview uses invented sample data. Connect the app to your real device and network for live results.</p>
@@ -289,15 +374,15 @@
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">Features</span>
-          <h2>A camera as a member of your private network</h2>
+          <h2>A device as a member of your private network</h2>
         </div>
         <div class="features">
-          <div class="feature-card"><div class="icon" aria-hidden="true">🪪</div><h3>Authenticate to your tailnet</h3><p>Use the login URL or an auth key.</p></div>
-          <div class="feature-card"><div class="icon" aria-hidden="true">📷</div><h3>Access camera services</h3><p>Use supported HTTP/SOCKS proxies for clients that can use them.</p></div>
-          <div class="feature-card"><div class="icon" aria-hidden="true">🧭</div><h3>Optional routes</h3><p>Configure subnet-route or exit-node behavior where appropriate.</p></div>
-          <div class="feature-card"><div class="icon" aria-hidden="true">🛡️</div><h3>Standard build needs no root</h3><p>Uses userspace networking on current AXIS OS.</p></div>
-          <div class="feature-card"><div class="icon" aria-hidden="true">⚠️</div><h3>Userspace has boundaries</h3><p>Firmware services cannot directly route to tailnet peers in the standard build.</p></div>
-          <div class="feature-card"><div class="icon" aria-hidden="true">📦</div><h3>Multiple variants</h3><p>Standard packages are recommended; legacy and ROOT builds have separate OS and security limits.</p></div>
+          <div class="feature-card"><h3>Authenticate to your tailnet</h3><p>Use the login URL or an auth key.</p></div>
+          <div class="feature-card"><h3>Access device services</h3><p>Use supported HTTP/SOCKS proxies for clients that can use them.</p></div>
+          <div class="feature-card"><h3>Optional routes</h3><p>Configure subnet-route or exit-node behavior where appropriate.</p></div>
+          <div class="feature-card"><h3>Standard build needs no root</h3><p>Uses userspace networking on current AXIS OS.</p></div>
+          <div class="feature-card"><h3>Userspace has boundaries</h3><p>Firmware services cannot directly route to tailnet peers in the standard build.</p></div>
+          <div class="feature-card"><h3>Multiple variants</h3><p>Standard packages are recommended; legacy and ROOT builds have separate OS and security limits.</p></div>
         </div>
       </div>
     </section>
@@ -347,7 +432,7 @@
           <h2>Good to know</h2>
         </div>
         <div class="faq">
-          <details><summary>Can every camera application use the tailnet?</summary><p>Not with the standard userspace build. Firmware services cannot directly route to tailnet peers; use the app's proxies where supported.</p></details>
+          <details><summary>Can every device application use the tailnet?</summary><p>Not with the standard userspace build. Firmware services cannot directly route to tailnet peers; use the app's proxies where supported.</p></details>
           <details><summary>Should I use a ROOT build?</summary><p>The standard build is recommended. ROOT variants have broader access but are limited to older AXIS OS versions.</p></details>
           <details><summary>Can I change signing variants in place?</summary><p>The README notes that changing vendor signing identity may require uninstalling and reinstalling.</p></details>
         </div>
@@ -360,7 +445,8 @@
       <a href="https://github.com/Mo3he/Axis_Cam_Tailscale" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/Mo3he/Axis_Cam_Tailscale#readme" target="_blank" rel="noopener">Full documentation</a>
       <a href="https://github.com/Mo3he/Axis_Cam_Tailscale/issues" target="_blank" rel="noopener">Report an issue</a>
-      <a href="https://mo3he.github.io/">All projects</a>
+      <a href="/about/">About &amp; contact</a>
+      <a href="https://axis.mohome.net/">All projects</a>
       <a href="https://github.com/sponsors/Mo3he" target="_blank" rel="noopener">Sponsor</a>
       <a href="https://buymeacoffee.com/mo3he" target="_blank" rel="noopener">Buy Me a Coffee</a>
     </div>
@@ -416,13 +502,17 @@
           for (i = 0; i < releases.length && !rel; i++) if (!releases[i].draft && !releases[i].prerelease) rel = releases[i];
           for (i = 0; i < releases.length && !rel; i++) if (!releases[i].draft) rel = releases[i];
           if (!rel) return;
+          var relDate = new Date(rel.published_at);
+          var heroVer = document.getElementById('heroVer');
+          if (heroVer) heroVer.textContent = rel.tag_name + ' \u00b7 Updated ' + relDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
           document.getElementById('relVersion').textContent = rel.tag_name + (rel.prerelease ? ' (pre-release)' : '') + ' \u00b7 ' + new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
           var buttons = document.querySelectorAll('a[data-arch]');
           for (i = 0; i < buttons.length; i++) {
             var arch = buttons[i].getAttribute('data-arch');
+            var suffix = buttons[i].getAttribute('data-suffix') || ('_' + arch + '.eap');
             for (var j = 0; j < rel.assets.length; j++) {
               var name = rel.assets[j].name.toLowerCase();
-              if (name.endsWith('_' + arch + '.eap') && !name.includes('_hksv_')) {
+              if (name.endsWith(suffix) && !name.includes('_hksv_')) {
                 buttons[i].href = rel.assets[j].browser_download_url;
                 buttons[i].removeAttribute('target');
                 break;
@@ -431,6 +521,16 @@
           }
         })
         .catch(function () {});
+
+      var word = document.getElementById('heroWord');
+      if (word && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var words = ["device", "camera", "door station", "intercom", "speaker", "radar", "encoder"], w = 0;
+        setInterval(function () {
+          w = (w + 1) % words.length;
+          word.style.opacity = '0'; word.style.transform = 'translateY(8px)';
+          setTimeout(function () { word.textContent = words[w]; word.style.opacity = '1'; word.style.transform = 'none'; }, 250);
+        }, 3000);
+      }
     })();
   </script>
 </body>
