@@ -1,11 +1,19 @@
 ---
 name: Lint
 
-on: push
+# Pushes to other branches are linted through their pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
   statuses: write
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   Build:
