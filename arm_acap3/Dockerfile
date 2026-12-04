@@ -6,6 +6,10 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends upx-ucl && 
 
 COPY arm_acap3/app /opt/app/
 WORKDIR /opt/app
+# The package's LICENSE, which the camera shows: this app's license, then
+# Tailscale's (lib/THIRD_PARTY.txt, written by build.sh).
+COPY LICENSE /opt/app/LICENSE
+RUN cat lib/THIRD_PARTY.txt >> LICENSE && rm lib/THIRD_PARTY.txt
 
 # The ELF launcher takes over the Tailscale_VPN name.
 RUN mv Tailscale_VPN start.sh && chmod +x start.sh

@@ -16,3 +16,4 @@ tailscale_bins/
 # Tailscale binaries - downloaded fresh by CI at build time, not stored in git
 */app/lib/tailscale
 */app/lib/tailscaled
+*/app/lib/THIRD_PARTY.txt

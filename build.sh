@@ -53,6 +53,21 @@ fetch_arch() {
 fetch_arch arm arm
 fetch_arch arm64 arm64
 
+# The camera shows only the package's LICENSE, so the Dockerfiles add this
+# notice to it: which Tailscale is in the package, where its source is, and
+# its license, at the same version.
+echo "==> Downloading the Tailscale ${VERSION} license"
+{
+	printf '\n\n==== Third-party software in this package ====\n\n'
+	printf 'lib/tailscale, lib/tailscaled: Tailscale %s, unmodified binaries from\n' "$VERSION"
+	printf 'https://pkgs.tailscale.com/stable/ (stripped of debug symbols; the ACAP 3 package also compresses them with UPX).\n'
+	printf 'Source: https://github.com/tailscale/tailscale/tree/v%s\n' "$VERSION"
+	printf 'The open-source code they contain, by Tailscale'"'"'s own list:\n'
+	printf 'https://github.com/tailscale/tailscale/blob/v%s/licenses/tailscale.md\n' "$VERSION"
+	printf 'License: BSD 3-Clause, below.\n\n'
+	curl -fsSL "https://raw.githubusercontent.com/tailscale/tailscale/v${VERSION}/LICENSE"
+} >"${BINS}/THIRD_PARTY.txt"
+
 # Upstream ships unstripped binaries; stripping saves ~23 MB per package. Do it
 # inside the SDK container: without host cross-binutils it silently did nothing.
 SDK_IMAGE=axisecp/acap-native-sdk:12.10.0
@@ -105,6 +120,7 @@ build_variant() {
 	esac
 	cp "${BINS}/tailscale_${src}" "${lib_dir}/tailscale"
 	cp "${BINS}/tailscaled_${src}" "${lib_dir}/tailscaled"
+	cp "${BINS}/THIRD_PARTY.txt" "${lib_dir}/THIRD_PARTY.txt"
 
 	case "$folder" in
 	*_ROOT) variant="_root" ;;
