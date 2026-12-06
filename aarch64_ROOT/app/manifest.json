@@ -12,7 +12,7 @@
       },
       "vendorUrl": "https://github.com/Mo3he/Axis_Cam_Tailscale",
       "runMode": "respawn",
-      "version": "1.106.4",
+      "version": "1.106.4-1",
       "architecture": "aarch64"
     },
     "configuration": {
