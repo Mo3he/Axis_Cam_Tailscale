@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- ROOT variants: Advertise Routes (subnet router) works. AXIS OS's `iptables` lacks the MASQUERADE and mark extensions tailscaled uses to NAT routed traffic, so replies from the LAN never came back; the ROOT packages now include a full `iptables` (1.8.13, GPL-2.0, unmodified) and load the kernel modules it needs.
 - Declared minimum AXIS OS (`compatibleOsVersions`) lowered from 12.10.68 to 11.11, the oldest AXIS OS the app is device-tested on. AXIS OS before 12.10 ignores the field; on 10.x the settings page cannot reach the app (reverse proxies need 11.8 or later).
 
 ## 1.106.4 - 2026-12-04

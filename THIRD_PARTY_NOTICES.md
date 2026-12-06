@@ -40,3 +40,14 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## iptables (ROOT packages only)
+
+- Project: <https://www.netfilter.org/projects/iptables/>
+- Version: 1.8.13, unmodified, built with the ACAP SDK toolchain
+  (`*_ROOT/Dockerfile`)
+- License: GPL-2.0 (the full text is in the package as `lib/iptables/COPYING`)
+
+The ROOT packages include it because AXIS OS's own `iptables` lacks the
+MASQUERADE and mark extensions tailscaled needs for subnet routes. The source
+is the release tarball at the project page above.

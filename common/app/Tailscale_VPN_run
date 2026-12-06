@@ -69,6 +69,17 @@ else
 fi
 
 logger -t "Tailscale_VPN" "Starting tailscaled daemon"
+if [ "$VARIANT" = "root" ]; then
+	# AXIS OS's iptables lacks the MASQUERADE and mark extensions tailscaled
+	# uses to NAT subnet-routed traffic (replies would never find their way
+	# back): use the full one in the package and load the kernel modules.
+	for m in xt_MASQUERADE xt_mark xt_nat xt_conntrack xt_comment xt_addrtype; do
+		modprobe "$m" 2>/dev/null || true
+	done
+	chmod 755 "$APP_DIR"/lib/iptables/* 2>/dev/null
+	PATH="$APP_DIR/lib/iptables:$PATH"
+	export PATH
+fi
 set -- --state="$STATE_DIR/tailscaled.state" --socket="$SOCKET_PATH"
 if [ "$VARIANT" != "root" ]; then
 	set -- "$@" \
