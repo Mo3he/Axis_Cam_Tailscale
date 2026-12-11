@@ -73,7 +73,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends pkg-config libglib2.0-dev
             sh tests/run.sh
           else
-            echo "no tests/run.sh, skipping"
+            echo 'no tests/run.sh, skipping'
           fi
 
       - name: Build packages
@@ -85,7 +85,7 @@ jobs:
           shopt -s nullglob
           packages=(releases/*.eap)
           if [ ${#packages[@]} -eq 0 ]; then
-            echo "no .eap produced" >&2
+            echo 'no .eap produced' >&2
             exit 1
           fi
           for package in "${packages[@]}"; do
@@ -112,14 +112,14 @@ jobs:
         if: needs.check.outputs.release == 'true' && github.event_name != 'pull_request'
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
           # Packages are already uploaded as an artifact; removing them here
           # keeps build output out of the commit regardless of .gitignore.
           rm -rf releases
           git add -A
           if git diff --cached --quiet; then
-            echo "nothing to commit"
+            echo 'nothing to commit'
             exit 0
           fi
           git commit -m "Update to $VERSION"
@@ -131,7 +131,7 @@ jobs:
             echo "push rejected, rebasing (attempt $attempt)"
             git pull --rebase --autostash origin main
           done
-          echo "could not push the version bump" >&2
+          echo 'could not push the version bump' >&2
           exit 1
 
   release:

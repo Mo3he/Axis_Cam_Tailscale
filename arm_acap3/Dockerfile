@@ -1,5 +1,5 @@
 ARG UBUNTU_VERSION=20.04
-FROM axisecp/acap-sdk:3.5-armv7hf-ubuntu${UBUNTU_VERSION}
+FROM axisecp/acap-sdk:3.5-armv7hf-ubuntu$UBUNTU_VERSION
 
 RUN apt-get update -qq && apt-get install -y --no-install-recommends upx-ucl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -16,12 +16,12 @@ RUN mv Tailscale_VPN start.sh && chmod +x start.sh
 
 # ACAP 3 elflibcheck needs APPNAME to be ELF and uses pidof(APPNAME) for status.
 RUN . /opt/axis/acapsdk/environment-setup* && \
-    ${CC} -o Tailscale_VPN launcher.c && \
-    ${STRIP} -s Tailscale_VPN
+    $CC -o Tailscale_VPN launcher.c && \
+    $STRIP -s Tailscale_VPN
 
 # UPX so the binaries fit on flash
 RUN . /opt/axis/acapsdk/environment-setup* && \
-    ${STRIP} -s lib/tailscale lib/tailscaled 2>/dev/null || true && \
+    $STRIP -s lib/tailscale lib/tailscaled 2>/dev/null || true && \
     upx --best lib/tailscale lib/tailscaled
 
 # ACAP 3 firmware expects the settings page at the app root, not in html/

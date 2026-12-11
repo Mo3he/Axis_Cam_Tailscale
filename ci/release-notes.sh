@@ -20,7 +20,7 @@ CHANGES_URL=$(cfg '.upstream.changesUrl // empty')
 CHANGES_URL=${CHANGES_URL//\$\{UPSTREAM\}/$UPSTREAM}
 
 # Previous tag, so the compare link points somewhere useful.
-PREVIOUS=$(git tag --list 'v*' --sort=-v:refname | grep -v "^v${VERSION}$" | head -1 || true)
+PREVIOUS=$(git tag --list 'v*' --sort=-v:refname | grep -v "^v$VERSION$" | head -1 || true)
 
 printf '%s %s\n\n' "$FRIENDLY" "$VERSION"
 
@@ -53,8 +53,8 @@ if compgen -G 'releases/*_acap3.eap' >/dev/null 2>&1; then
 	unsigned_note='`_acap3`'
 fi
 if compgen -G 'releases/*_root.eap' >/dev/null 2>&1; then
-	[ -n "$unsigned_note" ] && unsigned_note="${unsigned_note} and "
-	unsigned_note="${unsigned_note}\`_root\`"
+	[ -n "$unsigned_note" ] && unsigned_note="$unsigned_note and "
+	unsigned_note="$unsigned_note\`_root\`"
 fi
 if [ -n "$unsigned_note" ]; then
 	printf 'Packages ending %s are published unsigned by design:\n' "$unsigned_note"

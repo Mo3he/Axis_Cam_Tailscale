@@ -9,9 +9,9 @@ set -eu
 GH_VERSION=$(curl -fsS https://api.github.com/repos/tailscale/tailscale/releases/latest |
 	sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)
 
-if [ -n "${GH_VERSION}" ] &&
+if [ -n "$GH_VERSION" ] &&
 	curl -sfI "https://pkgs.tailscale.com/stable/tailscale_${GH_VERSION}_arm.tgz" >/dev/null 2>&1; then
-	printf '%s\n' "${GH_VERSION}"
+	printf '%s\n' "$GH_VERSION"
 	exit 0
 fi
 

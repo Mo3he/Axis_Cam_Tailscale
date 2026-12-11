@@ -49,7 +49,7 @@ pin_value() {
 	file=$(cfg '.pins[0].file // empty')
 	arg=$(cfg '.pins[0].arg // empty')
 	if [ -n "$file" ] && [ -n "$arg" ] && [ -f "$file" ]; then
-		sed -n "s/^ARG ${arg}=//p" "$file" | head -1
+		sed -n "s/^ARG $arg=//p" "$file" | head -1
 		return
 	fi
 	gomod=$(cfg '.upstream.goMod // empty')
@@ -73,7 +73,7 @@ pinned_upstream() {
 	if [ -n "$module" ]; then
 		value=$(awk -v m="$module" '{ for (i = 1; i < NF; i++) if ($i == m) { print $(i + 1); exit } }' "$file")
 	elif [ -n "$arg" ]; then
-		value=$(sed -n "s/^ARG ${arg}=//p" "$file" | head -1)
+		value=$(sed -n "s/^ARG $arg=//p" "$file" | head -1)
 	fi
 	printf '%s\n' "${value#"$prefix"}"
 }

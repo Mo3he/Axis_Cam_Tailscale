@@ -7,7 +7,7 @@ VARIANT="${1:-standard}"
 
 killall tailscaled 2>/dev/null || true
 
-APP_DIR="/usr/local/packages/Tailscale_VPN"
+APP_DIR=/usr/local/packages/Tailscale_VPN
 STATE_DIR="$APP_DIR/localdata"
 TAILSCALED_PATH="$APP_DIR/lib/tailscaled"
 TAILSCALE_PATH="$APP_DIR/lib/tailscale"
@@ -18,32 +18,32 @@ chmod 755 $TAILSCALED_PATH
 chmod 755 $TAILSCALE_PATH
 
 # Defaults — overridden by sourcing params.conf written by param_bridge
-CUSTOM_SERVER=""
-AUTH_KEY=""
-CONF_HTTP="8080"
-CONF_SOCKS="1080"
-ACCEPT_DNS="false"
-ACCEPT_ROUTES="false"
-ADVERTISE_ROUTES=""
-EXIT_NODE=""
-EXIT_NODE_ALLOW_LAN="true"
-SEND_LOGS="true"
+CUSTOM_SERVER=''
+AUTH_KEY=''
+CONF_HTTP=8080
+CONF_SOCKS=1080
+ACCEPT_DNS=false
+ACCEPT_ROUTES=false
+ADVERTISE_ROUTES=''
+EXIT_NODE=''
+EXIT_NODE_ALLOW_LAN=true
+SEND_LOGS=true
 
 if [ -f "$STATE_DIR/params.conf" ]; then
 	. "$STATE_DIR/params.conf"
 fi
 
-if [ "$VARIANT" = "root" ]; then
-	logger -t "Tailscale_VPN" "Starting (root mode): custom_server=${CUSTOM_SERVER:-(default)}"
+if [ "$VARIANT" = root ]; then
+	logger -t Tailscale_VPN "Starting (root mode): custom_server=${CUSTOM_SERVER:-(default)}"
 else
-	logger -t "Tailscale_VPN" "Starting: http_port=$CONF_HTTP socks_port=$CONF_SOCKS custom_server=${CUSTOM_SERVER:-(default)}"
+	logger -t Tailscale_VPN "Starting: http_port=$CONF_HTTP socks_port=$CONF_SOCKS custom_server=${CUSTOM_SERVER:-(default)}"
 
 	# A port is taken only while something LISTENs on it (state 0A) on the
 	# local address. Matching any row would also catch the TIME_WAIT sockets
 	# recent proxy clients leave behind and block restarts for about a minute.
 	is_port_in_use() {
 		hex_port=$(printf '%04X' "$1")
-		grep -qE "^ *[0-9]+: [0-9A-F]+:${hex_port} [0-9A-F]+:[0-9A-F]+ 0A " \
+		grep -qE "^ *[0-9]+: [0-9A-F]+:$hex_port [0-9A-F]+:[0-9A-F]+ 0A " \
 			/proc/net/tcp /proc/net/tcp6 2>/dev/null
 	}
 
@@ -59,17 +59,17 @@ else
 	}
 
 	if ! port_free "$CONF_HTTP"; then
-		logger -t "Tailscale_VPN" "ERROR: HTTP proxy port $CONF_HTTP is already in use. Change it in Settings."
+		logger -t Tailscale_VPN "ERROR: HTTP proxy port $CONF_HTTP is already in use. Change it in Settings."
 		exit 1
 	fi
 	if ! port_free "$CONF_SOCKS"; then
-		logger -t "Tailscale_VPN" "ERROR: SOCKS5 port $CONF_SOCKS is already in use. Change it in Settings."
+		logger -t Tailscale_VPN "ERROR: SOCKS5 port $CONF_SOCKS is already in use. Change it in Settings."
 		exit 1
 	fi
 fi
 
-logger -t "Tailscale_VPN" "Starting tailscaled daemon"
-if [ "$VARIANT" = "root" ]; then
+logger -t Tailscale_VPN 'Starting tailscaled daemon'
+if [ "$VARIANT" = root ]; then
 	# AXIS OS's iptables lacks the MASQUERADE and mark extensions tailscaled
 	# uses to NAT subnet-routed traffic (replies would never find their way
 	# back): use the full one in the package and load the kernel modules.
@@ -81,7 +81,7 @@ if [ "$VARIANT" = "root" ]; then
 	export PATH
 fi
 set -- --state="$STATE_DIR/tailscaled.state" --socket="$SOCKET_PATH"
-if [ "$VARIANT" != "root" ]; then
+if [ "$VARIANT" != root ]; then
 	set -- "$@" \
 		--socks5-server="localhost:$CONF_SOCKS" \
 		--outbound-http-proxy-listen="localhost:$CONF_HTTP" \
@@ -89,9 +89,9 @@ if [ "$VARIANT" != "root" ]; then
 fi
 # tailscaled otherwise keeps an on-disk buffer of up to 50 MB of logs queued
 # for upload to Tailscale.
-if [ "$SEND_LOGS" = "false" ]; then
+if [ "$SEND_LOGS" = false ]; then
 	set -- "$@" --no-logs-no-support
-	logger -t "Tailscale_VPN" "Log upload to Tailscale disabled"
+	logger -t Tailscale_VPN 'Log upload to Tailscale disabled'
 fi
 "$TAILSCALED_PATH" "$@" >/dev/null 2>&1 &
 TAILSCALED_PID=$!
@@ -113,8 +113,8 @@ fi
 # Always pass both explicitly: `up --reset` restores CLI defaults for anything
 # omitted, and --accept-dns defaults to true, so leaving it out when the toggle
 # is off would still let the tailnet take over resolv.conf.
-[ "$ACCEPT_DNS" = "true" ] || ACCEPT_DNS="false"
-[ "$ACCEPT_ROUTES" = "true" ] || ACCEPT_ROUTES="false"
+[ "$ACCEPT_DNS" = true ] || ACCEPT_DNS=false
+[ "$ACCEPT_ROUTES" = true ] || ACCEPT_ROUTES=false
 set -- "$@" --accept-dns="$ACCEPT_DNS" --accept-routes="$ACCEPT_ROUTES"
 
 # "192.168.1.0/24, 10.0.0.0/24" is a natural way to type the list.
@@ -127,7 +127,7 @@ ADVERTISE_ROUTES=$(printf '%s' "$ADVERTISE_ROUTES" | tr -d ' \t\r\n')
 # forward packets between the tailnet and the LAN, so enable IP forwarding.
 # Routes must still be approved in the Tailscale admin console either way.
 if [ -n "$ADVERTISE_ROUTES" ]; then
-	if [ "$VARIANT" = "root" ]; then
+	if [ "$VARIANT" = root ]; then
 		echo 1 >/proc/sys/net/ipv4/ip_forward 2>/dev/null || true
 		echo 1 >/proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null || true
 	fi
@@ -135,7 +135,7 @@ if [ -n "$ADVERTISE_ROUTES" ]; then
 fi
 
 EXIT_NODE=$(printf '%s' "$EXIT_NODE" | tr -d ' \t\r\n')
-[ "$EXIT_NODE_ALLOW_LAN" = "false" ] || EXIT_NODE_ALLOW_LAN="true"
+[ "$EXIT_NODE_ALLOW_LAN" = false ] || EXIT_NODE_ALLOW_LAN=true
 
 # Run `tailscale up` in the background and act on its outcome. If the node needs
 # (re-)authentication, `up` blocks until the user logs in; backgrounding it
@@ -149,10 +149,10 @@ EXIT_NODE=$(printf '%s' "$EXIT_NODE" | tr -d ' \t\r\n')
 	"$TAILSCALE_PATH" "$@"
 	up_exit=$?
 	if [ "$up_exit" -eq 0 ]; then
-		if [ "$VARIANT" = "root" ]; then
-			logger -t "Tailscale_VPN" "Tailscale VPN is running (root mode)"
+		if [ "$VARIANT" = root ]; then
+			logger -t Tailscale_VPN 'Tailscale VPN is running (root mode)'
 		else
-			logger -t "Tailscale_VPN" "Tailscale VPN is running"
+			logger -t Tailscale_VPN 'Tailscale VPN is running'
 		fi
 		# Auth succeeded with a one-time auth key — signal param_bridge to clear it
 		if [ -n "$AUTH_KEY" ]; then
@@ -165,9 +165,9 @@ EXIT_NODE=$(printf '%s' "$EXIT_NODE" | tr -d ' \t\r\n')
 			if "$TAILSCALE_PATH" --socket="$SOCKET_PATH" set \
 				--exit-node="$EXIT_NODE" \
 				--exit-node-allow-lan-access="$EXIT_NODE_ALLOW_LAN"; then
-				logger -t "Tailscale_VPN" "Using exit node $EXIT_NODE (LAN access: $EXIT_NODE_ALLOW_LAN)"
+				logger -t Tailscale_VPN "Using exit node $EXIT_NODE (LAN access: $EXIT_NODE_ALLOW_LAN)"
 			else
-				logger -t "Tailscale_VPN" "ERROR: could not use exit node '$EXIT_NODE'; check it is online and approved as an exit node"
+				logger -t Tailscale_VPN "ERROR: could not use exit node '$EXIT_NODE'; check it is online and approved as an exit node"
 			fi
 		fi
 		# In userspace mode tailscaled hands tailnet connections to the camera's
@@ -175,23 +175,23 @@ EXIT_NODE=$(printf '%s' "$EXIT_NODE" | tr -d ' \t\r\n')
 		# HTTP on every port since AXIS OS 13, so HTTPS over the tailnet failed.
 		# Serve 443 from [::1], which reaches the camera's HTTPS listener on
 		# every AXIS OS version.
-		if [ "$VARIANT" != "root" ]; then
+		if [ "$VARIANT" != root ]; then
 			if "$TAILSCALE_PATH" --socket="$SOCKET_PATH" serve --bg --yes \
 				--tcp=443 'tcp://[::1]:443' >/dev/null 2>&1; then
-				logger -t "Tailscale_VPN" "HTTPS (443) served from the camera's HTTPS listener"
+				logger -t Tailscale_VPN "HTTPS (443) served from the camera's HTTPS listener"
 			else
-				logger -t "Tailscale_VPN" "WARNING: could not set up HTTPS forwarding on port 443"
+				logger -t Tailscale_VPN 'WARNING: could not set up HTTPS forwarding on port 443'
 			fi
 		fi
 	else
-		logger -t "Tailscale_VPN" "ERROR: tailscale up failed (exit $up_exit)"
+		logger -t Tailscale_VPN "ERROR: tailscale up failed (exit $up_exit)"
 	fi
 } &
 TAILSCALE_UP_PID=$!
 
-if [ "$VARIANT" != "root" ]; then
-	logger -t "Tailscale_VPN" "HTTP/HTTPS proxy: http://127.0.0.1:$CONF_HTTP"
-	logger -t "Tailscale_VPN" "SOCKS5 proxy:     127.0.0.1:$CONF_SOCKS"
+if [ "$VARIANT" != root ]; then
+	logger -t Tailscale_VPN "HTTP/HTTPS proxy: http://127.0.0.1:$CONF_HTTP"
+	logger -t Tailscale_VPN "SOCKS5 proxy:     127.0.0.1:$CONF_SOCKS"
 fi
 
 # Publish tailscale's real backend state as JSON for the web UI to consume.

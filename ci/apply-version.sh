@@ -34,10 +34,10 @@ done < <(find . -path '*/app/manifest.json' -not -path './node_modules/*' | sort
 while IFS= read -r conf; do
 	[ -n "$conf" ] || continue
 	sed -i.bak -E \
-		-e "s/^APPMAJORVERSION=.*/APPMAJORVERSION=${MAJOR}/" \
-		-e "s/^APPMINORVERSION=.*/APPMINORVERSION=${MINOR}/" \
-		-e "s/^APPMICROVERSION=.*/APPMICROVERSION=${MICRO}/" \
-		-e "s/^VERSION=.*/VERSION=${VERSION}/" \
+		-e "s/^APPMAJORVERSION=.*/APPMAJORVERSION=$MAJOR/" \
+		-e "s/^APPMINORVERSION=.*/APPMINORVERSION=$MINOR/" \
+		-e "s/^APPMICROVERSION=.*/APPMICROVERSION=$MICRO/" \
+		-e "s/^VERSION=.*/VERSION=$VERSION/" \
 		"$conf"
 	rm -f "$conf.bak"
 	echo "version $VERSION -> $conf"
@@ -58,8 +58,8 @@ for ((i = 0; i < pin_count; i++)); do
 	# A go.mod pin has no ARG to substitute, and go refuses a bare "0.77.1", so
 	# the declared prefix has to be applied here.
 	if [ -n "$gomodule" ]; then
-		(cd "$(dirname "$file")" && go get "${gomodule}@${prefix}${UPSTREAM:-$VERSION}" && go mod tidy)
-		echo "go module ${gomodule}@${prefix}${UPSTREAM:-$VERSION} -> $file"
+		(cd "$(dirname "$file")" && go get "$gomodule@$prefix${UPSTREAM:-$VERSION}" && go mod tidy)
+		echo "go module $gomodule@$prefix${UPSTREAM:-$VERSION} -> $file"
 		continue
 	fi
 
@@ -70,35 +70,35 @@ for ((i = 0; i < pin_count; i++)); do
 		echo "hashing $url"
 		value=$(curl -fsSL "$url" | sha256sum | awk '{print $1}')
 	else
-		value="${prefix}${UPSTREAM:-$VERSION}"
+		value="$prefix${UPSTREAM:-$VERSION}"
 	fi
 
-	sed -i.bak -E "s|^ARG ${arg}=.*|ARG ${arg}=${value}|" "$file"
+	sed -i.bak -E "s|^ARG $arg=.*|ARG $arg=$value|" "$file"
 	rm -f "$file.bak"
-	echo "pin ${arg}=${value} -> $file"
+	echo "pin $arg=$value -> $file"
 done
 
 module=$(cfg '.upstream.module // empty')
 gomod=$(cfg '.upstream.goMod // empty')
 if [ -n "$module" ] && [ -n "$UPSTREAM" ] && [ -f "$gomod" ]; then
-	(cd "$(dirname "$gomod")" && go get "${module}@${UPSTREAM}" && go mod tidy)
-	echo "go module ${module}@${UPSTREAM}"
+	(cd "$(dirname "$gomod")" && go get "$module@$UPSTREAM" && go mod tidy)
+	echo "go module $module@$UPSTREAM"
 fi
 
 # Web UIs compare the installed version against the latest GitHub release. The
 # literal is marked so it cannot drift out of sync with the manifest.
 while IFS= read -r page; do
 	[ -n "$page" ] || continue
-	sed -i.bak -E "s|'[0-9]+\.[0-9]+\.[0-9]+'( /\* acap:installed-version \*/)|'${VERSION}'\1|g" "$page"
+	sed -i.bak -E "s|'[0-9]+\.[0-9]+\.[0-9]+'( /\* acap:installed-version \*/)|'$VERSION'\1|g" "$page"
 	rm -f "$page.bak"
 	echo "installed-version $VERSION -> $page"
 done < <(grep -rl 'acap:installed-version' --include='*.html' . 2>/dev/null || true)
 
-if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${RELEASE}\]?( |$)" CHANGELOG.md; then
+if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?$RELEASE\]?( |$)" CHANGELOG.md; then
 	first_heading=$(grep -n -m1 '^## ' CHANGELOG.md | cut -d: -f1 || true)
 	rest_start=$first_heading
 	# Notes collected under a leading "## Unreleased" ship with this version.
-	unreleased=""
+	unreleased=''
 	if [ -n "$first_heading" ] &&
 		sed -n "${first_heading}p" CHANGELOG.md | grep -qiE '^## \[?unreleased\]?[[:space:]]*$'; then
 		next=$(tail -n +"$((first_heading + 1))" CHANGELOG.md | grep -n -m1 '^## ' | cut -d: -f1 || true)
@@ -106,7 +106,7 @@ if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${RELEASE}\]?( |$)" CHANGELOG.md; t
 			rest_start=$((first_heading + next))
 			unreleased=$(sed -n "$((first_heading + 1)),$((rest_start - 1))p" CHANGELOG.md | sed '/./,$!d')
 		else
-			rest_start=""
+			rest_start=''
 			unreleased=$(tail -n +"$((first_heading + 1))" CHANGELOG.md | sed '/./,$!d')
 		fi
 	fi
@@ -118,14 +118,14 @@ if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?${RELEASE}\]?( |$)" CHANGELOG.md; t
 			cat CHANGELOG.md
 			echo
 		fi
-		echo "## ${RELEASE} - $(date +%Y-%m-%d)"
+		echo "## $RELEASE - $(date +%Y-%m-%d)"
 		echo
 		if [ "${RELEASE%%-*}" != "$RELEASE" ]; then
 			echo "- Changes to the app; still upstream ${UPSTREAM:-${RELEASE%%-*}}."
 		elif [ -n "$UPSTREAM" ]; then
-			echo "- Update to upstream ${UPSTREAM}."
+			echo "- Update to upstream $UPSTREAM."
 		else
-			echo "- Release ${VERSION}."
+			echo "- Release $VERSION."
 		fi
 		[ -n "$unreleased" ] && printf '%s\n' "$unreleased"
 		echo

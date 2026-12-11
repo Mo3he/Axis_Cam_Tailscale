@@ -42,13 +42,13 @@ if [ "${VERSION:-}" != "${VERSION%%-*}" ]; then
 	suffix=-${VERSION#*-}
 	for package in releases/*"_${base}_"{aarch64,armv7hf}*.eap; do
 		[ -e "$package" ] || continue
-		mv "$package" "${package/_${base}_/_${base}${suffix}_}"
+		mv "$package" "${package/_${base}_/_$base${suffix}_}"
 	done
 fi
 
 found=$(find releases -name '*.eap' | wc -l | tr -d ' ')
 [ "$found" -gt 0 ] || {
-	echo "no .eap produced" >&2
+	echo 'no .eap produced' >&2
 	exit 1
 }
 
