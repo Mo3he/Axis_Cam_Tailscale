@@ -71,18 +71,11 @@ access for third-party applications). Learn more:
 > root access for ACAPs). Use the **ACAP 3** build only on legacy cameras that
 > don't support ACAP 4 (AXIS OS 9–10).
 
-### Tested on
+On AXIS OS 13 the camera's web server answers plain HTTP on every port of
+`127.0.0.1`, so the standard builds serve port 443 from `[::1]` with
+`tailscale serve` to keep HTTPS over the tailnet working.
 
-Device tests of v1.104.7-1 (2026-11-30) on real cameras:
-
-| Device | AXIS OS | Architecture | Result |
-|---|---|---|---|
-| AXIS P7304 Video Encoder | 11.11.238 | armv7hf | passed |
-| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed (12 skipped) |
-| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed (1 skipped) |
-| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
-
-The P3288-LV is logged in to a real tailnet, so the tests that join a throwaway test server were skipped there; they ran on the other cameras.
+Tested on AXIS OS 11.11, 12.11 and 13.
 
 ## Installation
 
@@ -231,35 +224,6 @@ docker cp $(docker create <package_name>):/opt/app ./build
 `arm_ROOT/Dockerfile`, or `arm_acap3/Dockerfile`.)
 
 ## Roadmap
-
-### AXIS OS 13 Preparation
-
-AXIS OS 13 (scheduled for September 2026) introduces several breaking changes that
-affect all ACAP applications. See the full
-[AXIS OS 13 breaking changes](https://www.axis.com/for-developers/news/AXIS-OS-13-breaking-changes)
-announcement for details.
-
-- [x] **Recompile for 64-bit time (Y2038)** - Done for the standard
-  `aarch64`/`armv7hf` builds (now built against ACAP Native SDK 12.10.0); the
-  ROOT variants intentionally stay on the older SDK since AXIS OS 12+ never
-  supports root third-party apps.
-- [x] **Migrate to Manifest Schema v2** - Done for `aarch64`/`armv7hf` (schema
-  2.0.0, `compatibleOsVersions` declared); verified installability on OS
-  10.12–13.
-- [x] **Audit for executable stack usage** - All compiled binaries report
-  `flags rw-` (no executable stack) on every architecture and variant.
-- [x] **Verify web UI works over HTTPS** - Verified live; the UI only issues
-  relative-path requests, so it inherits the page's protocol with no
-  mixed-content risk.
-- [x] **HTTPS over the tailnet** - In userspace mode tailscaled hands
-  connections to the camera's Tailscale IP to `127.0.0.1`, which OS 13's web
-  server answers in plain HTTP on every port. The app serves port 443 from
-  `[::1]` with `tailscale serve` instead.
-- [x] **Sign the ACAP via the Axis ACAP Portal** - Done; `aarch64`/`armv7hf`
-  packages are signed with the Axis ACAP signing service. The `root` and
-  `acap3` variants use manifest schema v1.x and are distributed unsigned.
-
-### General Improvements
 
 - [x] **Accept DNS from tailnet toggle** - Opt-in setting passing
   `--accept-dns=true` to `tailscale up` (defaults off).
