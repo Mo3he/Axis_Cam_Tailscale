@@ -5,7 +5,27 @@
 # or "root" (kernel networking, no local proxy). Defaults to "standard".
 VARIANT="${1:-standard}"
 
+# A restart doesn't wait for the previous tailscaled, which can take more than
+# 10 s to shut down on slow devices and keeps its ports (and, in root mode, its
+# interface) until then. Wait for it, and force it after 30 s.
+tailscaled_running() {
+	for comm in /proc/[0-9]*/comm; do
+		[ "$(cat "$comm" 2>/dev/null)" = tailscaled ] && return 0
+	done
+	return 1
+}
 killall tailscaled 2>/dev/null || true
+tries=0
+while tailscaled_running; do
+	if [ "$tries" -ge 30 ]; then
+		logger -t Tailscale_VPN 'tailscaled did not stop in 30 s, killing it'
+		killall -9 tailscaled 2>/dev/null || true
+		sleep 1
+		break
+	fi
+	sleep 1
+	tries=$((tries + 1))
+done
 
 APP_DIR=/usr/local/packages/Tailscale_VPN
 STATE_DIR="$APP_DIR/localdata"
