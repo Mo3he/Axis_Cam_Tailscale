@@ -46,12 +46,12 @@ lightweight WireGuard-based tunnel.
 
 - Secure remote access to cameras.
 - Easy to install via EAP package.
-- Works on **AXIS OS 10.12+** (non-root version, verified across 10.12–13).
+- Works on **AXIS OS 11.11 through 13** (non-root version).
 - Works on **legacy AXIS OS 9.x / 10.x** via the ACAP 3 variant.
 - Based on **WireGuard VPN** technology.
 
 Tailscale ACAP runs **without root privileges** in userspace networking mode,
-making it compatible with AXIS OS 10.12+. For **full kernel networking**, use the
+making it compatible with AXIS OS 11.11 through 13. For **full kernel networking**, use the
 **ROOT** version (AXIS OS 10.12–11.x only; AXIS OS 12 and later removed root
 access for third-party applications). Learn more:
 [How Tailscale Works](https://tailscale.com/blog/how-tailscale-works/).
@@ -60,8 +60,8 @@ access for third-party applications). Learn more:
 
 | Build | AXIS OS | Architecture | Notes |
 |---|---|---|---|
-| ACAP 4 (native SDK) | 10.12 – 13 | aarch64 | Standard, userspace networking |
-| ACAP 4 (native SDK) | 10.12 – 13 | armv7hf | Standard, userspace networking |
+| ACAP 4 (native SDK) | 11.11 – 13 | aarch64 | Standard, userspace networking |
+| ACAP 4 (native SDK) | 11.11 – 13 | armv7hf | Standard, userspace networking |
 | ACAP 4 root | 10.12 – 11.x | aarch64 | Full kernel networking (not on OS 12+) |
 | ACAP 4 root | 10.12 – 11.x | armv7hf | Full kernel networking (not on OS 12+) |
 | ACAP 3 (legacy SDK) | 9.x – 10.x | armv7hf | Legacy cameras |
@@ -79,8 +79,9 @@ Tested on AXIS OS 11.11, 12.11 and 13.
 
 ## Installation
 
-> **Signed packages:** Release `.eap` files are signed with the Axis ACAP
-> signing service and install normally on AXIS OS 12.10 and later.
+> **Signed packages:** The standard `aarch64` and `armv7hf` release packages
+> are signed with the Axis ACAP signing service and install normally on AXIS OS
+> 12.10 and later. The `_root` and `_acap3` packages are unsigned.
 >
 > **Upgrading from an earlier version?** The signing vendor changed, so
 > installing over a previously installed unsigned build can fail with
@@ -112,14 +113,15 @@ pre-entering an auth key in **Settings**. Parameter changes (ports, server URL,
 auth key) are applied automatically without reinstalling the app.
 
 All parameters are configurable via the web UI (**Open -> Settings** card) and
-take effect immediately:
+take effect immediately. The `armv7hf_acap3` variant reads no parameters and
+has no Settings card:
 
 | Parameter | Default | Description |
 |---|---|---|
-| Custom Server URL | *(empty)* | Control server URL for [Headscale](https://headscale.net/) or other self-hosted servers. Leave blank to use Tailscale's official servers. |
-| Auth Key | *(empty)* | Pre-authentication key (`tskey-auth-...`). Cleared automatically after first successful connection. Leave blank to authenticate via browser. |
-| HTTP Proxy Port | `8080` | Port for the outbound HTTP/HTTPS proxy. |
-| SOCKS5 Proxy Port | `1080` | Port for the outbound SOCKS5 proxy. |
+| Custom Server URL | *(empty)* | Control server URL for [Headscale](https://headscale.net/) or other self-hosted servers. Leave blank to use Tailscale's official servers. Not available on `armv7hf_acap3`. |
+| Auth Key | *(empty)* | Pre-authentication key (`tskey-auth-...`). Cleared automatically after first successful connection. Leave blank to authenticate via browser. Not available on `armv7hf_acap3`. |
+| HTTP Proxy Port | `8080` | Port for the outbound HTTP/HTTPS proxy. Not available on ROOT builds or `armv7hf_acap3`. |
+| SOCKS5 Proxy Port | `1080` | Port for the outbound SOCKS5 proxy. Not available on ROOT builds or `armv7hf_acap3`. |
 | Accept DNS | `off` | Sets `--accept-dns` on `tailscale up` (explicitly `false` when off). Allows the tailnet to push DNS settings to the camera. Not available on `armv7hf_acap3`. |
 | Accept Routes | `off` | Sets `--accept-routes` on `tailscale up` (explicitly `false` when off). Allows the camera to use subnet routes advertised by other nodes. Not available on `armv7hf_acap3`. |
 | Advertise Routes (Subnet Router) | *(empty)* | Comma-separated CIDRs (e.g. `192.168.1.0/24,10.0.0.0/8`) this camera will route for the tailnet, turning it into a subnet router. Approve the routes in the Tailscale admin console after saving. Leave blank to disable. |
@@ -140,7 +142,12 @@ traffic through the Tailscale tunnel. The ports are configurable via **Settings
 
 Set the HTTP CONNECT proxy wherever an HTTP/HTTPS proxy field is available on the
 camera (System -> Network -> Global proxies; System -> MQTT -> Broker). For
-SOCKS5-aware apps, set their proxy to `127.0.0.1:<port>`.
+SOCKS5-aware apps, set their proxy to `127.0.0.1:<port>`. The `armv7hf_acap3`
+variant has no settings: its proxies are fixed at `127.0.0.1:8080` (HTTP) and
+`127.0.0.1:1055` (SOCKS5).
+
+The standard and ROOT builds also run the settings page's API on
+`127.0.0.1:2201`, reached through the camera's reverse proxy (admin only).
 
 > **Security:** the proxies bind to **loopback only** (`127.0.0.1`), so they are
 > not exposed on the camera's network interface. The active proxy addresses are
@@ -191,9 +198,7 @@ host and connect.
 
 ## Updating Tailscale
 
-- New `.eap` files are auto-built and released **weekly** (if a new Tailscale
-  version is available).
-- To update, simply install the new `.eap` over the existing one.
+To update, install the new `.eap` over the existing one.
 
 ### Manual update (advanced)
 
@@ -210,7 +215,8 @@ Download the latest versions:
 
 The Tailscale binaries are not stored in git, so first download them (see
 [Manual update](#manual-update-advanced)) and place them in `common/app/lib/`, or
-`arm_acap3/app/lib/` for the legacy variant.
+`arm_acap3/app/lib/` for the legacy variant. The Dockerfiles also expect
+`lib/THIRD_PARTY.txt`, which `build.sh` generates.
 
 All variants build from the **repository root**, pointing at the variant's own
 `Dockerfile`:

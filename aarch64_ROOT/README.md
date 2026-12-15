@@ -1,5 +1,5 @@
 To build, from main directory
 
-docker build --tag aarch64 .
+docker build -f aarch64_ROOT/Dockerfile --tag aarch64_root .
 
-docker cp $(docker create aarch64):/opt/app ./build
+docker cp $(docker create aarch64_root):/opt/app ./build
