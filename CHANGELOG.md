@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 1.106.6 - 2026-12-15
 
+- Update to upstream 1.106.6.
 - Settings changed in quick succession no longer leave the app stopped for 30 s on slow devices (such as the AXIS D4100-E). A restart now waits for the previous tailscaled to exit before starting a new one; before, the new one could find the HTTP proxy port still in use and give up.
 
 ## 1.106.5 - 2026-12-12
