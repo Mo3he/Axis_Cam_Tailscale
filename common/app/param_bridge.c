@@ -337,6 +337,13 @@ static gchar *http_build_settings_json(AXParameter *handle) {
             val = g_strdup("");
         }
         if (i) g_string_append_c(out, ',');
+        /* The auth key is never sent back; AuthKeySet says whether one is stored. */
+        if (strcmp(http_param_names[i], "AuthKey") == 0) {
+            g_string_append_printf(out, "\"AuthKey\":\"\",\"AuthKeySet\":%s",
+                                   (val && *val) ? "true" : "false");
+            g_free(val);
+            continue;
+        }
         g_string_append_printf(out, "\"%s\":\"", http_param_names[i]);
         http_json_append_escaped(out, val ? val : "");
         g_string_append_c(out, '"');

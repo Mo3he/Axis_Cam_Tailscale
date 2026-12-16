@@ -255,6 +255,7 @@
         }
         .settings-input:focus { border-color: var(--accent); }
         .settings-hint { font-size: 11px; color: var(--muted); }
+        .link-btn { background: none; border: 0; padding: 0; margin-left: 6px; font: inherit; color: inherit; text-decoration: underline; text-transform: none; cursor: pointer; }
         .settings-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
         .save-btn {
             background: var(--accent);
@@ -423,9 +424,9 @@
             <span class="settings-hint">Leave blank to use official Tailscale servers.</span>
         </div>
         <div class="settings-row">
-            <label class="settings-label" for="input-authkey">Auth Key</label>
+            <label class="settings-label" for="input-authkey">Auth Key <button class="link-btn" id="authkey-clear" type="button">clear</button></label>
             <input class="settings-input" id="input-authkey" type="text" autocomplete="off" placeholder="tskey-auth-... (leave blank to use browser login)">
-            <span class="settings-hint">One-time use. Cleared automatically after first successful connection.</span>
+            <span class="settings-hint">One-time use. Never shown again after saving; cleared automatically after first successful connection.</span>
         </div>
         <div class="settings-row" id="http-port-row" style="display:none;">
             <label class="settings-label" for="input-http-port">HTTP Proxy Port</label>
@@ -885,6 +886,10 @@
     var PARAM_URL = '/axis-cgi/param.cgi';
     var serverInput   = document.getElementById('input-server');
     var authInput     = document.getElementById('input-authkey');
+    var authClearBtn  = document.getElementById('authkey-clear');
+    var AUTH_PLACEHOLDER = authInput.placeholder;
+    // The auth key is write-only: it is never read back into the field.
+    var clearAuthKey  = false;
     var httpPortInput = document.getElementById('input-http-port');
     var socksPortInput= document.getElementById('input-socks-port');
     var acceptDnsInput    = document.getElementById('input-accept-dns');
@@ -916,9 +921,31 @@
         if (socksPort) { cacheSet('socks-port', socksPort); document.getElementById('ts-socks-proxy').textContent = '127.0.0.1:' + socksPort; }
     }
 
+    function showAuthKeySet(isSet) {
+        authInput.placeholder = isSet ? 'Saved (leave blank to keep)' : AUTH_PLACEHOLDER;
+    }
+
+    // Returns the auth key to save, or null to leave the saved key unchanged.
+    function authKeyToSend() {
+        var v = authInput.value.trim();
+        return (v !== '' || clearAuthKey) ? v : null;
+    }
+
+    function authKeySaved(sent) {
+        if (sent === null) return;
+        authInput.value = '';
+        clearAuthKey = false;
+        showAuthKeySet(sent !== '');
+    }
+
+    authClearBtn.addEventListener('click', function() {
+        authInput.value = '';
+        clearAuthKey = true;
+        authInput.placeholder = 'Cleared when you save';
+    });
+
     function applyParamText(txt) {
         var sm = txt.match(/root\.\S+\.CustomServer=(.*)/);
-        var am = txt.match(/root\.\S+\.AuthKey=(.*)/);
         var hm = txt.match(/root\.\S+\.HttpProxyPort=(.*)/);
         var km = txt.match(/root\.\S+\.Socks5Port=(.*)/);
         var dm = txt.match(/root\.\S+\.AcceptDNS=(.*)/);
@@ -930,7 +957,6 @@
         // No expected keys means this isn't param.cgi output (e.g. a 404 page).
         if (!sm && !hm && !km) return false;
         if (sm) serverInput.value    = sm[1].trim();
-        if (am) authInput.value      = am[1].trim();
         if (hm) httpPortInput.value  = hm[1].trim();
         if (km) socksPortInput.value = km[1].trim();
         if (dm) acceptDnsInput.checked    = dm[1].trim() === 'true';
@@ -946,7 +972,7 @@
 
     function applyJson(obj) {
         if (typeof obj.CustomServer    === 'string') serverInput.value    = obj.CustomServer;
-        if (typeof obj.AuthKey         === 'string') authInput.value      = obj.AuthKey;
+        showAuthKeySet(obj.AuthKeySet === true);
         if (typeof obj.HttpProxyPort   === 'string') httpPortInput.value  = obj.HttpProxyPort;
         if (typeof obj.Socks5Port      === 'string') socksPortInput.value = obj.Socks5Port;
         if (typeof obj.AcceptDNS       === 'string') acceptDnsInput.checked    = obj.AcceptDNS === 'true';
@@ -962,8 +988,17 @@
     function loadSettings() {
         fetch(PARAM_URL + '?action=list&group=root.' + APP, { credentials: 'same-origin' })
             .then(function(r) { return r.ok ? r.text() : Promise.reject(); })
-            .then(function(txt) { if (!applyParamText(txt)) return Promise.reject(); })
+            .then(function(txt) { if (!applyParamText(txt)) return Promise.reject(); loadAuthKeySet(); })
             .catch(function() { loadSettingsFallback(); });
+    }
+
+    // param.cgi shows a password parameter as ****** whether it is set or not,
+    // so only the app can say whether an auth key is saved.
+    function loadAuthKeySet() {
+        fetch(API_URL + '?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(obj) { if (obj) showAuthKeySet(obj.AuthKeySet === true); })
+            .catch(function() {});
     }
 
     function loadSettingsFallback() {
@@ -979,9 +1014,9 @@
         if (msg) setTimeout(function() { saveStatus.textContent = ''; saveStatus.className = 'save-status'; }, 4000);
     }
 
-    function saveViaFallback(httpPort, socksPort) {
+    function saveViaFallback(httpPort, socksPort, authKey) {
         var body = 'CustomServer='    + encodeURIComponent(serverInput.value.trim()) +
-                   '&AuthKey='         + encodeURIComponent(authInput.value.trim()) +
+                   (authKey !== null ? '&AuthKey=' + encodeURIComponent(authKey) : '') +
                    (hasProxyPorts ? '&HttpProxyPort=' + encodeURIComponent(httpPort) : '') +
                    (hasProxyPorts ? '&Socks5Port='     + encodeURIComponent(socksPort) : '') +
                    '&AcceptDNS='       + (acceptDnsInput.checked ? 'true' : 'false') +
@@ -999,6 +1034,7 @@
         .then(function(r) { return r.ok ? r.text() : Promise.reject(); })
         .then(function(txt) {
             if (/OK/.test(txt)) {
+                authKeySaved(authKey);
                 // The app restarts its tunnel itself; no control.cgi call needed.
                 setStatus('Saved. Restarting...', 'ok');
             } else {
@@ -1012,9 +1048,10 @@
         setStatus('Saving...', '');
         var httpPort  = httpPortInput.value.trim()  || '8080';
         var socksPort = socksPortInput.value.trim() || '1080';
+        var authKey   = authKeyToSend();
         var params = 'action=update' +
             '&root.' + APP + '.CustomServer='   + encodeURIComponent(serverInput.value.trim()) +
-            '&root.' + APP + '.AuthKey='         + encodeURIComponent(authInput.value.trim()) +
+            (authKey !== null ? '&root.' + APP + '.AuthKey=' + encodeURIComponent(authKey) : '') +
             (hasProxyPorts ? '&root.' + APP + '.HttpProxyPort=' + encodeURIComponent(httpPort) : '') +
             (hasProxyPorts ? '&root.' + APP + '.Socks5Port='     + encodeURIComponent(socksPort) : '') +
             '&root.' + APP + '.AcceptDNS='       + (acceptDnsInput.checked ? 'true' : 'false') +
@@ -1032,6 +1069,7 @@
         .then(function(r) { return r.ok ? r.text() : Promise.reject(); })
         .then(function(txt) {
             if (/^OK/.test(txt.trim())) {
+                authKeySaved(authKey);
                 setStatus('Saved. Restarting...', 'ok');
                 return fetch('/axis-cgi/applications/control.cgi?action=restart&package=' + APP,
                     { method: 'POST', credentials: 'same-origin' });
@@ -1040,7 +1078,7 @@
         })
         .catch(function() {
             // param.cgi unavailable (e.g. recorder-class device).
-            return saveViaFallback(httpPort, socksPort);
+            return saveViaFallback(httpPort, socksPort, authKey);
         })
         .then(function() { saveBtn.disabled = false; })
         .catch(function() { saveBtn.disabled = false; setStatus('Failed to save', 'err'); });

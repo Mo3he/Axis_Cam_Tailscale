@@ -5,6 +5,10 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- The auth key is now a password parameter and is write-only: the settings page, `param.cgi` and the settings API no longer show it (the API reports `AuthKeySet` instead). Saving with the field blank keeps a saved key; the new **clear** button next to the field removes it.
+
 ## 1.106.6 - 2026-12-15
 
 - Update to upstream 1.106.6.

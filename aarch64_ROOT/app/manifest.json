@@ -33,7 +33,7 @@
         {
           "name": "AuthKey",
           "default": "",
-          "type": "string"
+          "type": "password"
         },
         {
           "name": "AcceptDNS",

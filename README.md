@@ -119,7 +119,7 @@ has no Settings card:
 | Parameter | Default | Description |
 |---|---|---|
 | Custom Server URL | *(empty)* | Control server URL for [Headscale](https://headscale.net/) or other self-hosted servers. Leave blank to use Tailscale's official servers. Not available on `armv7hf_acap3`. |
-| Auth Key | *(empty)* | Pre-authentication key (`tskey-auth-...`). Cleared automatically after first successful connection. Leave blank to authenticate via browser. Not available on `armv7hf_acap3`. |
+| Auth Key | *(empty)* | Pre-authentication key (`tskey-auth-...`). Write-only: stored as a password parameter, never shown again by the web UI, `param.cgi` or the settings API; leave the field blank to keep a saved key, or use **clear** to remove it. Cleared automatically after first successful connection. Leave blank to authenticate via browser. Not available on `armv7hf_acap3`. |
 | HTTP Proxy Port | `8080` | Port for the outbound HTTP/HTTPS proxy. Not available on ROOT builds or `armv7hf_acap3`. |
 | SOCKS5 Proxy Port | `1080` | Port for the outbound SOCKS5 proxy. Not available on ROOT builds or `armv7hf_acap3`. |
 | Accept DNS | `off` | Sets `--accept-dns` on `tailscale up` (explicitly `false` when off). Allows the tailnet to push DNS settings to the camera. Not available on `armv7hf_acap3`. |

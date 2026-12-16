@@ -82,7 +82,8 @@
         }
         if (url.pathname === '/axis-cgi/admin/systemlog.cgi') return response(fakeLog, 'text/plain');
         if (url.pathname === '/axis-cgi/param.cgi' && method === 'GET') {
-            const fields = Object.entries(settings).map(([key, value]) => `root.Tailscale_VPN.${key}=${value}`);
+            // AXIS OS masks password parameters as ****** whether set or not.
+            const fields = Object.entries(settings).map(([key, value]) => `root.Tailscale_VPN.${key}=${key === 'AuthKey' ? '******' : value}`);
             return response(fields.join('\n'), 'text/plain');
         }
         if (url.pathname === '/axis-cgi/param.cgi' && method === 'POST') {
@@ -101,7 +102,7 @@
                 Object.assign(settings, parseForm(init.body));
                 return response('OK', 'text/plain');
             }
-            return json(settings);
+            return json({ ...settings, AuthKey: '', AuthKeySet: settings.AuthKey !== '' });
         }
         return response('Not found in offline preview.', 'text/plain', 404);
     };
