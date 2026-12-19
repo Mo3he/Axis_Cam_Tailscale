@@ -14,8 +14,10 @@ static volatile pid_t g_child = -1;
 
 static void sig_forward(int sig) {
     g_stop = 1;
-    if (g_child > 0)
+    if (g_child > 0) {
+        kill(-g_child, sig); /* child leads its own group */
         kill(g_child, sig);
+    }
 }
 
 int main(void)
@@ -27,6 +29,7 @@ int main(void)
     while (!g_stop) {
         pid_t pid = fork();
         if (pid == 0) {
+            setpgid(0, 0);
             signal(SIGTERM, SIG_DFL);
             signal(SIGINT,  SIG_DFL);
             execl("/usr/local/packages/Tailscale_VPN/start.sh",
@@ -37,6 +40,7 @@ int main(void)
             sleep(5);
             continue;
         }
+        setpgid(pid, pid);
         g_child = pid;
 
         int status;

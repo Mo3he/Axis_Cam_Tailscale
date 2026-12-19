@@ -36,6 +36,21 @@
 #define RUN_SCRIPT_VARIANT "root"
 #endif
 
+/* Owner-only from creation; fchmod also tightens a file left by an older build. */
+static FILE *fopen_private(const char *path, const char *mode) {
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (fd < 0) return NULL;
+    if (fchmod(fd, 0600) < 0) {
+        int saved_errno = errno;
+        close(fd);
+        errno = saved_errno;
+        return NULL;
+    }
+    FILE *f = fdopen(fd, mode);
+    if (!f) close(fd);
+    return f;
+}
+
 static AXParameter *g_ax_handle  = NULL;
 static pid_t child_pid = -1;
 static guint reload_timer_id = 0;
@@ -77,16 +92,21 @@ static void ensure_param(AXParameter *handle, const char *name, const char *def)
 static void stop_child(void) {
     if (child_pid <= 0)
         return;
+    /* The child leads its own process group; signal the whole group so
+     * helper processes never orphan. */
+    kill(-child_pid, SIGTERM);
     kill(child_pid, SIGTERM);
     for (int i = 0; i < 30; i++) {
         int status;
         if (waitpid(child_pid, &status, WNOHANG) == child_pid) {
+            kill(-child_pid, SIGKILL);
             child_pid = -1;
             return;
         }
         usleep(100000);
     }
     syslog(LOG_WARNING, "child did not exit in 3 s, sending SIGKILL");
+    kill(-child_pid, SIGKILL);
     kill(child_pid, SIGKILL);
     waitpid(child_pid, NULL, 0);
     child_pid = -1;
@@ -100,10 +120,12 @@ static void start_child(void) {
         return;
     }
     if (pid == 0) {
+        setpgid(0, 0);
         execl(RUN_SCRIPT, RUN_SCRIPT, RUN_SCRIPT_VARIANT, NULL);
         syslog(LOG_ERR, "execl %s failed: %s", RUN_SCRIPT, strerror(errno));
         _exit(1);
     }
+    setpgid(pid, pid); /* race-free: also set from the parent */
     child_pid = pid;
     syslog(LOG_INFO, "started %s (pid %d)", RUN_SCRIPT, child_pid);
 }
@@ -205,7 +227,7 @@ static void write_var(FILE *f, const char *name, const char *value) {
 }
 
 static void write_config_file(void) {
-    FILE *f = fopen(CONFIG_FILE, "w");
+    FILE *f = fopen_private(CONFIG_FILE, "w");
     if (!f) {
         syslog(LOG_ERR, "cannot open config file %s: %s",
                CONFIG_FILE, strerror(errno));
@@ -224,7 +246,6 @@ static void write_config_file(void) {
     write_var(f, "EXIT_NODE_ALLOW_LAN", cache_get(&cfg_exit_node_lan, "true"));
     write_var(f, "SEND_LOGS",        cache_get(&cfg_send_logs,       "true"));
     fclose(f);
-    chmod(CONFIG_FILE, 0600);
 #ifdef HAS_PROXY_PORTS
     syslog(LOG_INFO, "config updated: http=%s socks=%s server=%s",
            cache_get(&cfg_http_proxy_port, "8080"),
