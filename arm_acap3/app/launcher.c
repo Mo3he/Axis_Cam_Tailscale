@@ -1,3 +1,5 @@
+#include <string.h>
+#include <syslog.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <errno.h>
@@ -7,6 +9,10 @@
  * ACAP 3 launcher: elflibcheck needs APPNAME to be ELF, and acap-startstop,
  * respawnd and list.cgi use pidof(APPNAME). So this stays resident, restarts
  * start.sh whenever it dies, and only exits on SIGTERM/SIGINT.
+ *
+ * "Tailscale_VPN log MSG" writes MSG to syslog with a PID tag. AXIS OS 9.80's
+ * systemlog.cgi?appname= keeps only "Tailscale_VPN[pid]:" lines, and busybox
+ * logger -t writes no PID.
  */
 
 static volatile int g_stop = 0;
@@ -20,8 +26,15 @@ static void sig_forward(int sig) {
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc == 3 && strcmp(argv[1], "log") == 0) {
+        openlog("Tailscale_VPN", LOG_PID, LOG_USER);
+        syslog(LOG_NOTICE, "%s", argv[2]);
+        closelog();
+        return 0;
+    }
+
     signal(SIGTERM, sig_forward);
     signal(SIGINT,  sig_forward);
     signal(SIGCHLD, SIG_DFL);

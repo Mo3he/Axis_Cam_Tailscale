@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- ACAP 3 package: the log panel in the settings page shows the app's log again. AXIS OS 9.80 lists only log lines that carry a process ID, which the start script's lines did not.
 - Stopping the VPN process now signals its whole process group (the child is started with setpgid, the bridge uses kill(-pid)), so helper processes are not left running after a stop or restart, as in the OpenVPN and OpenConnect apps.
 - The config file with the auth key is now created owner-only (0600) from the start, instead of being tightened after it is written. A file left by an older build is tightened on the next write.
 - The auth key is now a password parameter and is write-only: the settings page, `param.cgi` and the settings API no longer show it (the API reports `AuthKeySet` instead). Saving with the field blank keeps a saved key; the new **clear** button next to the field removes it.
