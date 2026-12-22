@@ -1027,7 +1027,7 @@
         return fetch(API_URL, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Tailscale-Action': 'save' },
             body: body
         })
         .then(function(r) { return r.ok ? r.text() : Promise.reject(); })

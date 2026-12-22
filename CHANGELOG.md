@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+- **Security:** another website could change the app's settings through the
+  browser of somebody who was logged in to the camera. Changes now need the
+  header `X-Tailscale-Action`, which other websites can't send. Scripts that change
+  settings through `api/` must send it too, with any value.
 - ACAP 3 package: the log panel in the settings page shows the app's log again. AXIS OS 9.80 lists only log lines that carry a process ID, which the start script's lines did not.
 - Stopping the VPN process now signals its whole process group (the child is started with setpgid, the bridge uses kill(-pid)), so helper processes are not left running after a stop or restart, as in the OpenVPN and OpenConnect apps.
 - The config file with the auth key is now created owner-only (0600) from the start, instead of being tightened after it is written. A file left by an older build is tightened on the next write.
