@@ -104,6 +104,10 @@ Once installed:
 
 > You'll need a [Tailscale account](https://tailscale.com/) to authenticate.
 
+The settings page tells when there is a newer version. For that, the browser that
+shows the page (not the camera) asks GitHub for the newest release, at most once a day
+and when you press *Check for updates*.
+
 ## Configuration
 
 The app runs a C-based parameter bridge that reads settings from the ACAP

@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   menu on the left (Connection, Settings, Log), the state of the VPN always at
   the top, and a layout for phones. All settings and functions are the same,
   also in the ACAP 3 build.
+- Update check: it compares versions like 1.2.3-1 and 1.2.3-2 correctly, takes the
+  installed version from the camera, asks GitHub at most once a day, and a version
+  can be dismissed.
+- The menu can be reduced to its icons, with the button at the left of the header.
 
 ## 1.106.6 - 2026-12-15
 

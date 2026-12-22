@@ -6,9 +6,9 @@
 <title>Tailscale VPN</title>
 <link rel="stylesheet" href="style.css">
 <script src="page.js"></script>
+<script src="menu.js"></script>
+<script src="update.js" data-repo="Mo3he/Axis_Cam_Tailscale" data-version="1.106.6"></script>
 <style>
-  .update-banner { display: none; }
-  .update-banner.visible { display: block; }
   #auth-block p { margin: 0 0 12px; }
   #auth-url-text { margin-top: 10px; }
   #info-card .toolbar { margin: 14px 0 0; }
@@ -27,11 +27,6 @@
   </nav>
 
   <main class="page">
-  <div id="update-banner" class="notice update-banner">
-    Update available: <strong id="update-version"></strong>
-    <a id="update-link" href="https://github.com/Mo3he/Axis_Cam_Tailscale/releases/latest" target="_blank" rel="noopener">Download</a>
-  </div>
-
   <section class="view" data-view="connection">
     <div class="title"><h1>Connection</h1><span class="sub">Refreshed every 5 seconds</span></div>
     <div id="auth-block" class="card" style="display:none">
@@ -48,7 +43,6 @@
         <div><dt>Account</dt><dd id="ts-tailnet">-</dd></div>
         <div><dt>Version</dt><dd id="ts-version">-</dd></div>
       </dl>
-      <div class="toolbar"><button id="check-update-btn" type="button">Check for Updates</button></div>
     </div>
     <div class="card empty" id="info-none">The addresses show here when the camera is connected. The <a href="#log">log</a> shows what the app is doing.</div>
   </section>
@@ -251,7 +245,6 @@
             document.getElementById('ts-tailnet').textContent = r.tailnet || '-';
             document.getElementById('ts-version').textContent = r.version || '-';
             info.style.display = '';
-            if (r.version) checkForUpdate(r.version);
         } else {
             info.style.display = 'none';
         }
@@ -359,50 +352,6 @@
     refresh();
     setInterval(refresh, 5000);
 
-    // Check for updates from GitHub
-    var installedVersion = null;
-    var autoChecked = false;
-    function checkForUpdate(currentVersion, manual) {
-        if (!currentVersion) return;
-        installedVersion = currentVersion;
-        if (!manual && autoChecked) return;
-        if (!manual) autoChecked = true;
-        var btn = document.getElementById('check-update-btn');
-        if (manual && btn) btn.textContent = 'Checking...';
-        fetch('https://api.github.com/repos/Mo3he/Axis_Cam_Tailscale/releases/latest')
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                var tag = (data.tag_name || '').replace(/^v/, '');
-                if (!tag) return;
-                if (compareVersions(tag, currentVersion) > 0) {
-                    document.getElementById('update-version').textContent = 'v' + tag;
-                    document.getElementById('update-banner').classList.add('visible');
-                    document.getElementById('ts-version').textContent = currentVersion + ' (outdated)';
-                    if (btn) btn.textContent = 'Update Available';
-                } else {
-                    if (manual && btn) btn.textContent = 'Up to date';
-                    setTimeout(function() { if (btn) btn.textContent = 'Check for Updates'; }, 3000);
-                }
-            })
-            .catch(function() {
-                if (manual && btn) btn.textContent = 'Check failed';
-                setTimeout(function() { if (btn) btn.textContent = 'Check for Updates'; }, 3000);
-            });
-    }
-
-    document.getElementById('check-update-btn').addEventListener('click', function() {
-        if (installedVersion) checkForUpdate(installedVersion, true);
-    });
-
-    function compareVersions(a, b) {
-        var pa = a.split('.').map(Number);
-        var pb = b.split('.').map(Number);
-        for (var i = 0; i < 3; i++) {
-            if ((pa[i] || 0) > (pb[i] || 0)) return 1;
-            if ((pa[i] || 0) < (pb[i] || 0)) return -1;
-        }
-        return 0;
-    }
 })();
 </script>
 </body>

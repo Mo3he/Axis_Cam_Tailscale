@@ -25,7 +25,7 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
     upx --best lib/tailscale lib/tailscaled
 
 # ACAP 3 firmware expects the settings page at the app root, not in html/
-RUN cp html/index.html html/style.css html/page.js .
+RUN cp html/index.html html/style.css html/page.js html/menu.js html/update.js .
 
 # Runtime files live in localdata/; symlink them so the web UI can fetch them.
 RUN ln -sf ../localdata/tailscaled.log html/tailscaled.log

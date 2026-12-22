@@ -85,14 +85,14 @@ if [ -n "$module" ] && [ -n "$UPSTREAM" ] && [ -f "$gomod" ]; then
 	echo "go module $module@$UPSTREAM"
 fi
 
-# Web UIs compare the installed version against the latest GitHub release. The
-# literal is marked so it cannot drift out of sync with the manifest.
+# Pages of ACAP 3 packages carry the version for update.js: that camera reports
+# 1.16.18 for 1.16.18-3. Other pages ask the camera.
 while IFS= read -r page; do
 	[ -n "$page" ] || continue
-	sed -i.bak -E "s|'[0-9]+\.[0-9]+\.[0-9]+'( /\* acap:installed-version \*/)|'$VERSION'\1|g" "$page"
+	sed -i.bak -E "s|(src=\"update\.js\"[^>]* data-version=\")[^\"]*|\1$VERSION|" "$page"
 	rm -f "$page.bak"
 	echo "installed-version $VERSION -> $page"
-done < <(grep -rl 'acap:installed-version' --include='*.html' . 2>/dev/null || true)
+done < <(grep -rlE 'src="update\.js"[^>]* data-version=' --include='*.html' . 2>/dev/null || true)
 
 if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?$RELEASE\]?( |$)" CHANGELOG.md; then
 	first_heading=$(grep -n -m1 '^## ' CHANGELOG.md | cut -d: -f1 || true)
