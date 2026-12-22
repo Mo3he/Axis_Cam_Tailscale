@@ -627,7 +627,7 @@ int main(void) {
         "ExitNode", "ExitNodeAllowLAN", "SendLogs"
     };
     for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
-        if (!ax_parameter_register_callback(handle, params[i],
+        if (!param_lines_register(handle, params[i],
                                             parameter_changed, handle, &error)) {
             syslog(LOG_WARNING, "register callback %s: %s",
                    params[i], error ? error->message : "unknown");

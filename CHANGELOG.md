@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Stopping the VPN process now signals its whole process group (the child is started with setpgid, the bridge uses kill(-pid)), so helper processes are not left running after a stop or restart, as in the OpenVPN and OpenConnect apps.
 - The config file with the auth key is now created owner-only (0600) from the start, instead of being tightened after it is written. A file left by an older build is tightened on the next write.
 - The auth key is now a password parameter and is write-only: the settings page, `param.cgi` and the settings API no longer show it (the API reports `AuthKeySet` instead). Saving with the field blank keeps a saved key; the new **clear** button next to the field removes it.
+- A setting changed through the camera's own API (`param.cgi`) in the moment the
+  app starts is now used about 5 seconds later. Before, the app could miss it
+  and work with the old value until its next restart.
 
 ## 1.106.6 - 2026-12-15
 
