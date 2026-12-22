@@ -61,19 +61,22 @@
 
   async function askGitHub() {
     keep({ asked: Date.now() });
-    const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest',
+      { headers: { Accept: 'application/vnd.github+json' }, referrerPolicy: 'no-referrer' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const tag = String((await res.json()).tag_name || '');
     if (!parse(tag)) throw new Error('no version');
     keep({ latest: tag });
   }
 
+  /* In the page before any text, so that screen readers read out what is put in it. */
+  const live = document.createElement('div');
+  live.setAttribute('role', 'status');
+
   function notice(text, link, onDismiss) {
-    const old = document.getElementById('update-notice');
     const box = document.createElement('div');
     box.id = 'update-notice';
     box.className = 'notice';
-    box.setAttribute('role', 'status');
     box.append(text + ' ');
     if (link) {
       const a = document.createElement('a');
@@ -88,7 +91,7 @@
     button.textContent = 'Dismiss';
     button.onclick = () => { box.remove(); if (onDismiss) onDismiss(); };
     box.append(button);
-    if (old) old.replaceWith(box); else (document.querySelector('.page, main') || document.body).prepend(box);
+    live.replaceChildren(box);
   }
 
   function offer(installed) {
@@ -100,6 +103,11 @@
   }
 
   async function onOpen() {
+    (document.querySelector('.page, main') || document.body).prepend(live);
+    document.addEventListener('click', (e) => { // a page may draw its own button later
+      const pressed = e.target.closest('#check-update');
+      if (pressed) onButton(pressed);
+    });
     try {
       const installed = await readInstalled();
       if (!installed) return;
@@ -114,8 +122,11 @@
     button.disabled = true;
     try {
       const installed = await readInstalled();
-      await askGitHub();
-      if (!offer(installed)) notice(installed ? 'You have the newest version, ' + installed + '.' : 'The camera did not say which version is installed.');
+      if (!installed) notice('The camera did not say which version is installed.');
+      else {
+        await askGitHub();
+        if (!offer(installed)) notice('You have the newest version, ' + installed + '.');
+      }
     } catch (e) {
       notice('Could not check for updates: this browser got no answer from GitHub (' + e.message + ').');
     }
@@ -123,10 +134,6 @@
   }
 
   function addButton() {
-    document.addEventListener('click', (e) => { // a page may draw its own button later
-      const pressed = e.target.closest('#check-update');
-      if (pressed) onButton(pressed);
-    });
     const source = document.querySelector('a.source');
     if (!source) return;
     const button = document.createElement('button');
