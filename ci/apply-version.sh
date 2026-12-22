@@ -20,6 +20,24 @@ RELEASE=${3:-$VERSION}
 CONFIG=.acap.json
 cfg() { jq -r "$1" "$CONFIG"; }
 
+# The upstream version this tree builds from: its first pin or Go module. A repo
+# without a pin follows upstream with its own version.
+built_upstream() {
+	local file arg module
+	file=$(cfg '.pins[0].file // .upstream.goMod // empty')
+	arg=$(cfg '.pins[0].arg // empty')
+	module=$(cfg '.pins[0].goModule // .upstream.module // empty')
+	if [ -n "$arg" ] && [ -f "$file" ]; then
+		sed -n "s/^ARG $arg=//p" "$file" | head -1
+	elif [ -n "$module" ] && [ -f "$file" ]; then
+		awk -v m="$module" '{ for (i = 1; i < NF; i++) if ($i == m) { print $(i + 1); exit } }' "$file"
+	else
+		file=$(find . -path '*/app/manifest.json' -not -path './node_modules/*' | sort | head -1)
+		[ -z "$file" ] || jq -r '.acapPackageConf.setup.version | split("-")[0]' "$file"
+	fi
+}
+BUILT_BEFORE=$(built_upstream)
+
 # ACAP 3 version fields are numbers: a release suffix (1.104.7-1) is left out.
 IFS='.' read -r MAJOR MINOR MICRO <<<"${VERSION%%-*}"
 
@@ -120,10 +138,12 @@ if [ -f CHANGELOG.md ] && ! grep -qE "^## \[?$RELEASE\]?( |$)" CHANGELOG.md; the
 		fi
 		echo "## $RELEASE - $(date +%Y-%m-%d)"
 		echo
-		if [ "${RELEASE%%-*}" != "$RELEASE" ]; then
-			echo "- Changes to the app; still upstream ${UPSTREAM:-${RELEASE%%-*}}."
-		elif [ -n "$UPSTREAM" ]; then
+		if [ -n "$UPSTREAM" ] && [ "$(built_upstream)" != "$BUILT_BEFORE" ]; then
 			echo "- Update to upstream $UPSTREAM."
+		elif [ -n "$UPSTREAM" ]; then
+			echo "- Changes to the app; still upstream $UPSTREAM."
+		elif [ "${RELEASE%%-*}" != "$RELEASE" ]; then
+			echo "- Changes to the app; still upstream ${RELEASE%%-*}."
 		else
 			echo "- Release $VERSION."
 		fi
