@@ -68,9 +68,6 @@
 
         if (url.origin !== window.location.origin) {
             preview.blockedExternalRequests.push(url.href);
-            if (url.hostname === 'api.github.com') {
-                return json({ tag_name: 'v1.80.0', html_url: 'https://example.invalid/preview-release' });
-            }
             return response('External requests are disabled in this offline preview.', 'text/plain', 451);
         }
 
@@ -108,10 +105,10 @@
     };
 
     const notice = document.createElement('div');
-    notice.textContent = 'OFFLINE PREVIEW · FICTIONAL SAMPLE DATA · CHANGES STAY IN THIS PAGE';
+    notice.textContent = 'Offline preview with sample data. Changes stay in this page.';
     notice.setAttribute('role', 'note');
-    notice.style.cssText = 'background:#fff3cd;color:#5a4300;border:1px solid #e8cf83;border-radius:6px;padding:8px 12px;margin:0 0 14px;font:600 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.03em;text-align:center;';
-    document.body.prepend(notice);
+    notice.className = 'notice';
+    document.querySelector('main').prepend(notice);
 
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');

@@ -1,515 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Tailscale VPN</title>
-    <style>
-        :root {
-            --bg: #0f1117;
-            --surface: #181b23;
-            --surface2: #1e2230;
-            --border: #262a35;
-            --text: #e4e6ed;
-            --muted: #8b8fa3;
-            --accent: #2e2d2d;
-            --green: #22c55e;
-            --yellow: #f59e0b;
-            --red: #ef4444;
-            --radius: 10px;
-            --mono: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
-        }
-
-        [data-theme="light"] {
-            --bg: #f5f6f8;
-            --surface: #ffffff;
-            --surface2: #f0f1f4;
-            --border: #e0e3e8;
-            --text: #1a1a2e;
-            --muted: #6b7084;
-            --accent: #2e2d2d;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            padding: 20px;
-            font-size: 14px;
-            max-width: 720px;
-            margin: 0 auto;
-            line-height: 1.5;
-        }
-
-        /* Header */
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 20px;
-        }
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .header h1 {
-            font-size: 18px;
-            font-weight: 700;
-        }
-        .theme-btn {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            color: var(--muted);
-            cursor: pointer;
-            border-radius: 8px;
-            padding: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .theme-btn:hover { color: var(--text); border-color: var(--muted); }
-        .theme-btn svg { width: 16px; height: 16px; }
-
-        /* Cards */
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 20px;
-            margin-bottom: 14px;
-        }
-        .card-title {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: var(--muted);
-            margin-bottom: 14px;
-        }
-
-        /* Status */
-        .status-banner {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 14px 16px;
-            border-radius: 8px;
-            margin-bottom: 16px;
-        }
-        .status-banner.connected { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); }
-        .status-banner.connecting { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); }
-        .status-banner.disconnected { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
-
-        .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .status-banner.connected .dot { background: var(--green); box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
-        .status-banner.connecting .dot { background: var(--yellow); box-shadow: 0 0 0 3px rgba(245,158,11,0.2); animation: pulse 1.5s infinite; }
-        .status-banner.disconnected .dot { background: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,0.2); }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
-
-        .status-text {
-            font-size: 14px;
-            font-weight: 600;
-        }
-        .status-banner.connected .status-text { color: var(--green); }
-        .status-banner.connecting .status-text { color: var(--yellow); }
-        .status-banner.disconnected .status-text { color: var(--red); }
-
-        .status-time {
-            margin-left: auto;
-            font-size: 12px;
-            color: var(--muted);
-            font-family: var(--mono);
-        }
-
-        /* Auth block */
-        .auth-block {
-            background: rgba(245,158,11,0.08);
-            border: 1px solid rgba(245,158,11,0.2);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-        .auth-block p {
-            font-size: 13px;
-            color: var(--muted);
-            margin-bottom: 12px;
-        }
-        .auth-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--accent);
-            color: #fff;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 13px;
-            padding: 8px 18px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-        }
-        .auth-btn:hover { opacity: 0.9; }
-        .auth-url {
-            display: block;
-            font-size: 11px;
-            color: var(--muted);
-            word-break: break-all;
-            font-family: var(--mono);
-        }
-
-        /* Info grid */
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-        .info-item {
-            background: var(--surface2);
-            border-radius: 8px;
-            padding: 12px 14px;
-        }
-        .info-label {
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: var(--muted);
-            margin-bottom: 4px;
-        }
-        .info-value {
-            font-size: 14px;
-            font-weight: 600;
-            font-family: var(--mono);
-            word-break: break-all;
-        }
-        .info-value.dim { color: var(--muted); font-weight: 400; }
-
-        /* Log viewer */
-        .log-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        .log-badge {
-            font-size: 11px;
-            color: var(--muted);
-            font-family: var(--mono);
-        }
-        .log-toggle {
-            font-size: 12px;
-            color: var(--accent);
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-weight: 600;
-        }
-        .log-toggle:hover { text-decoration: underline; }
-
-        .log-box {
-            background: var(--surface2);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 14px;
-            max-height: 400px;
-            overflow-y: auto;
-            font-family: var(--mono);
-            font-size: 11.5px;
-            line-height: 1.7;
-            color: var(--muted);
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-        .log-box .log-line { display: block; }
-        .log-box .log-line:hover { background: rgba(46,45,45,0.06); }
-        .log-line .ts { color: var(--muted); opacity: 0.6; }
-        .log-line .msg-info { color: var(--accent); }
-        .log-line .msg-warn { color: var(--yellow); }
-        .log-line .msg-err { color: var(--red); }
-        .log-line .msg-ok { color: var(--green); }
-
-        /* Settings form */
-        .settings-form { display: flex; flex-direction: column; gap: 12px; }
-        .settings-row { display: flex; flex-direction: column; gap: 4px; }
-        .settings-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
-        .settings-input {
-            background: var(--surface2);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            color: var(--text);
-            font-size: 13px;
-            font-family: var(--mono);
-            padding: 8px 10px;
-            width: 100%;
-            outline: none;
-        }
-        .settings-input:focus { border-color: var(--accent); }
-        .settings-hint { font-size: 11px; color: var(--muted); }
-        .link-btn { background: none; border: 0; padding: 0; margin-left: 6px; font: inherit; color: inherit; text-decoration: underline; text-transform: none; cursor: pointer; }
-        .settings-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
-        .save-btn {
-            background: var(--accent);
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            padding: 8px 18px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .save-btn:hover { opacity: 0.9; }
-        .save-btn:disabled { opacity: 0.5; cursor: default; }
-        .save-status { font-size: 12px; color: var(--muted); }
-        .save-status.ok { color: var(--green); }
-        .save-status.err { color: var(--red); }
-
-        /* Toggle switch */
-        .toggle-row { display: flex; align-items: flex-start; gap: 12px; }
-        .toggle-switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; margin-top: 2px; }
-        .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-        .toggle-slider {
-            position: absolute; cursor: pointer; inset: 0;
-            background: var(--border); border-radius: 20px; transition: background 0.2s;
-        }
-        .toggle-slider:before {
-            content: ''; position: absolute;
-            height: 14px; width: 14px; left: 3px; bottom: 3px;
-            background: white; border-radius: 50%; transition: transform 0.2s;
-        }
-        .toggle-switch input:checked + .toggle-slider { background: var(--green); }
-        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(16px); }
-        .toggle-info { flex: 1; }
-
-        /* Refresh indicator */
-        .refresh-bar {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 8px;
-            font-size: 11px;
-            color: var(--muted);
-        }
-
-        /* Update banner */
-        .update-banner {
-            display: none;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 16px;
-            border-radius: 8px;
-            margin-bottom: 14px;
-            background: rgba(46,45,45,0.1);
-            border: 1px solid rgba(46,45,45,0.2);
-        }
-        .update-banner.visible { display: flex; }
-        .update-banner .update-text {
-            flex: 1;
-            font-size: 13px;
-            color: var(--text);
-        }
-        .update-banner .update-text strong { color: var(--accent); }
-        .update-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: var(--accent);
-            color: #fff;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 12px;
-            padding: 6px 14px;
-            border-radius: 6px;
-            white-space: nowrap;
-        }
-        .update-btn:hover { opacity: 0.9; }
-
-        @media (max-width: 480px) {
-            body { padding: 14px; }
-            .info-grid { grid-template-columns: 1fr; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailscale VPN</title>
+<link rel="stylesheet" href="style.css">
+<script src="page.js"></script>
+<script src="menu.js"></script>
+<style>
+  #auth-block p { margin: 0 0 12px; }
+  #auth-url-text { margin-top: 10px; }
+  #info-card .toolbar { margin: 14px 0 0; }
+</style>
 </head>
 <body>
+  <header>
+    <span class="app">Tailscale VPN</span>
+    <span id="status-banner" class="state connecting" role="status"><span class="dot"></span><span id="status-text" class="text">Checking...</span><span id="status-time" class="time"></span></span>
+    <button id="theme" type="button" title="Light or dark" aria-label="Light or dark"></button>
+  </header>
+  <nav>
+    <a href="#connection" data-icon="connection">Connection</a>
+    <a href="#settings" data-icon="settings">Settings</a>
+    <a href="#log" data-icon="log">Log</a>
+    <a href="https://github.com/Mo3he/Axis_Cam_Tailscale" class="source" data-icon="source" target="_blank" rel="noopener">Source and licenses</a>
+  </nav>
 
-<div class="header">
-    <div class="header-left">
-        <h1>Tailscale VPN</h1>
+  <main class="page">
+  <section class="view" data-view="connection">
+    <div class="title"><h1>Connection</h1><span class="sub">Refreshed every 5 seconds</span></div>
+    <div id="auth-block" class="card" style="display:none">
+      <h2>Log in</h2>
+      <p>Authenticate this device to connect to your Tailscale network:</p>
+      <a id="auth-link" class="btn primary" href="#" target="_blank">Open Login Page</a>
+      <div id="auth-url-text" class="help mono"></div>
     </div>
-    <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
-        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-</div>
-
-<div id="status-banner" class="status-banner connecting">
-    <span class="dot"></span>
-    <span id="status-text" class="status-text">Checking...</span>
-    <span id="status-time" class="status-time"></span>
-</div>
-
-<div id="update-banner" class="update-banner">
-    <div class="update-text">Update available: <strong id="update-version"></strong></div>
-    <a id="update-link" class="update-btn" href="https://github.com/Mo3he/Axis_Cam_Tailscale/releases/latest" target="_blank" rel="noopener">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Download
-    </a>
-</div>
-
-<div id="auth-block" class="auth-block" style="display:none;">
-    <p>Authenticate this device to connect to your Tailscale network:</p>
-    <a id="auth-link" class="auth-btn" href="#" target="_blank">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-        Open Login Page
-    </a>
-    <span id="auth-url-text" class="auth-url"></span>
-</div>
-
-<div class="card" id="info-card" style="display:none;">
-    <div class="card-title">Connection Details</div>
-    <div class="info-grid">
-        <div class="info-item">
-            <div class="info-label">Tailscale IP</div>
-            <div class="info-value" id="ts-ip">-</div>
-        </div>
-        <div class="info-item">
-            <div class="info-label">Node Name</div>
-            <div class="info-value" id="ts-node">-</div>
-        </div>
-        <div class="info-item">
-            <div class="info-label">Account</div>
-            <div class="info-value" id="ts-tailnet">-</div>
-        </div>
-        <div class="info-item">
-            <div class="info-label">Version</div>
-            <div class="info-value" id="ts-version">-</div>
-        </div>
+    <div class="card" id="info-card" style="display:none">
+      <h2>Tailscale</h2>
+      <dl class="facts">
+        <div><dt>Tailscale IP</dt><dd id="ts-ip">-</dd></div>
+        <div><dt>Node Name</dt><dd id="ts-node">-</dd></div>
+        <div><dt>Account</dt><dd id="ts-tailnet">-</dd></div>
+        <div><dt>Version</dt><dd id="ts-version">-</dd></div>
+      </dl>
     </div>
-    <div style="margin-top:14px;text-align:right;">
-        <button id="check-update-btn" class="log-toggle">Check for Updates</button>
+    <div class="card empty" id="info-none">The addresses show here when the camera is connected. The <a href="#log">log</a> shows what the app is doing.</div>
+    <!-- Hidden on ROOT builds, which have no local proxy -->
+    <div class="card" id="proxy-info-card" style="display:none">
+      <h2>Proxies on the camera</h2>
+      <dl class="facts">
+        <div><dt>HTTP/HTTPS Proxy<small>For the camera's global proxy and MQTT</small></dt><dd id="ts-http-proxy">http://127.0.0.1:8080</dd></div>
+        <div><dt>SOCKS5 Proxy<small>For ACAP apps</small></dt><dd id="ts-socks-proxy">127.0.0.1:1080</dd></div>
+      </dl>
     </div>
-</div>
+  </section>
 
-<!-- Hidden on ROOT builds, which have no local proxy -->
-<div class="card" id="proxy-info-card" style="display:none;">
-    <div class="card-title">Proxy Configuration</div>
-    <div class="info-grid">
-        <div class="info-item">
-            <div class="info-label">HTTP/HTTPS Proxy</div>
-            <div class="info-value" id="ts-http-proxy">http://127.0.0.1:8080</div>
-        </div>
-        <div class="info-item">
-            <div class="info-label">SOCKS5 Proxy</div>
-            <div class="info-value" id="ts-socks-proxy">127.0.0.1:1080</div>
-        </div>
+  <section class="view" data-view="settings" hidden>
+    <div class="title"><h1>Settings</h1><span class="sub">The camera as a Tailscale node</span></div>
+    <div class="toolbar sticky">
+      <button class="primary" id="save-btn" type="button">Save &amp; Restart</button>
+      <div class="msg" id="save-status" role="status"></div>
     </div>
-</div>
-
-<div class="card">
-    <div class="card-title">Settings</div>
-    <div class="settings-form">
-        <div class="settings-row">
-            <label class="settings-label" for="input-server">Custom Server URL</label>
-            <input class="settings-input" id="input-server" type="text" autocomplete="off" placeholder="https://controlplane.example.com (leave blank for Tailscale)">
-            <span class="settings-hint">Leave blank to use official Tailscale servers.</span>
-        </div>
-        <div class="settings-row">
-            <label class="settings-label" for="input-authkey">Auth Key <button class="link-btn" id="authkey-clear" type="button">clear</button></label>
-            <input class="settings-input" id="input-authkey" type="text" autocomplete="off" placeholder="tskey-auth-... (leave blank to use browser login)">
-            <span class="settings-hint">One-time use. Never shown again after saving; cleared automatically after first successful connection.</span>
-        </div>
-        <div class="settings-row" id="http-port-row" style="display:none;">
-            <label class="settings-label" for="input-http-port">HTTP Proxy Port</label>
-            <input class="settings-input" id="input-http-port" type="text" autocomplete="off" placeholder="8080">
-            <span class="settings-hint">Port for the outbound HTTP/HTTPS proxy. Default: 8080.</span>
-        </div>
-        <div class="settings-row" id="socks-port-row" style="display:none;">
-            <label class="settings-label" for="input-socks-port">SOCKS5 Proxy Port</label>
-            <input class="settings-input" id="input-socks-port" type="text" autocomplete="off" placeholder="1080">
-            <span class="settings-hint">Port for the SOCKS5 proxy. Default: 1080.</span>
-        </div>
-        <div class="settings-row toggle-row">
-            <label class="toggle-switch">
-                <input type="checkbox" id="input-accept-dns">
-                <span class="toggle-slider"></span>
-            </label>
-            <div class="toggle-info">
-                <div class="settings-label">Accept DNS</div>
-                <span class="settings-hint">Passes <code>--accept-dns</code> to tailscale up. Allows the tailnet to push DNS settings to this device. Off by default to avoid overriding the camera&apos;s DNS configuration.</span>
-            </div>
-        </div>
-        <div class="settings-row toggle-row">
-            <label class="toggle-switch">
-                <input type="checkbox" id="input-accept-routes">
-                <span class="toggle-slider"></span>
-            </label>
-            <div class="toggle-info">
-                <div class="settings-label">Accept Routes</div>
-                <span class="settings-hint">Passes <code>--accept-routes</code> to tailscale up. Allows this device to use subnet routes advertised by other nodes in the tailnet.</span>
-            </div>
-        </div>
-        <div class="settings-row">
-            <label class="settings-label" for="input-advertise-routes">Advertise Routes (Subnet Router)</label>
-            <input class="settings-input" id="input-advertise-routes" type="text" autocomplete="off" placeholder="192.168.1.0/24,10.0.0.0/8 (leave blank to disable)">
-            <span class="settings-hint">Comma-separated CIDRs this camera will route for the tailnet, turning it into a subnet router. Approve the routes in the Tailscale admin console after saving.</span>
-        </div>
-        <div class="settings-row">
-            <label class="settings-label" for="input-exit-node">Exit Node</label>
-            <input class="settings-input" id="input-exit-node" type="text" autocomplete="off" placeholder="100.x.y.z or node name (leave blank to disable)">
-            <span class="settings-hint">Tailscale IP or name of a node approved as an exit node. Internet traffic sent through the tunnel leaves via that node. On ROOT builds this is all camera traffic.</span>
-        </div>
-        <div class="settings-row toggle-row">
-            <label class="toggle-switch">
-                <input type="checkbox" id="input-exit-node-lan" checked>
-                <span class="toggle-slider"></span>
-            </label>
-            <div class="toggle-info">
-                <div class="settings-label">Allow LAN Access with Exit Node</div>
-                <span class="settings-hint">Keeps the camera&apos;s local network reachable directly while an exit node is in use. Turning this off on a ROOT build can make the camera unreachable from its own LAN.</span>
-            </div>
-        </div>
-        <div class="settings-row toggle-row">
-            <label class="toggle-switch">
-                <input type="checkbox" id="input-send-logs" checked>
-                <span class="toggle-slider"></span>
-            </label>
-            <div class="toggle-info">
-                <div class="settings-label">Send Diagnostic Logs to Tailscale</div>
-                <span class="settings-hint">Tailscale keeps up to 50 MB of logs on the camera while it uploads them. Turn off to save storage (runs with <code>--no-logs-no-support</code>); Tailscale support then cannot see this device&apos;s logs.</span>
-            </div>
-        </div>
-        <div class="settings-actions">
-            <span class="save-status" id="save-status"></span>
-            <button class="save-btn" id="save-btn">Save &amp; Restart</button>
-        </div>
+    <div class="card">
+      <h2>Account</h2>
+      <div class="row">
+        <label for="input-server">Custom Server URL</label>
+        <div class="help">Leave blank to use official Tailscale servers.</div>
+        <div class="field"><input id="input-server" type="text" placeholder="https://controlplane.example.com (leave blank for Tailscale)" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="input-authkey">Auth Key</label>
+        <div class="help">One-time use. Never shown again after saving; cleared automatically after first successful connection.</div>
+        <div class="field"><div class="with-button"><input id="input-authkey" type="text" placeholder="tskey-auth-... (leave blank to use browser login)" autocomplete="off"><button id="authkey-clear" type="button">Clear</button></div></div>
+      </div>
     </div>
-</div>
-
-<div class="card">
-    <div class="log-controls">
-        <div class="card-title" style="margin-bottom:0;">Service Log</div>
-        <div style="display:flex;gap:10px;align-items:center;">
-            <span id="log-count" class="log-badge"></span>
-            <button class="log-toggle" id="log-scroll-btn">Scroll to bottom</button>
-        </div>
+    <div class="card">
+      <h2>Network</h2>
+      <div class="row">
+        <label for="input-advertise-routes">Advertise Routes (Subnet Router)</label>
+        <div class="help">Comma-separated CIDRs this camera will route for the tailnet, turning it into a subnet router. Approve the routes in the Tailscale admin console after saving.</div>
+        <div class="field"><input id="input-advertise-routes" type="text" placeholder="192.168.1.0/24,10.0.0.0/8 (leave blank to disable)" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="input-accept-routes">Accept Routes</label>
+        <div class="help">Passes <code>--accept-routes</code> to tailscale up. Allows this device to use subnet routes advertised by other nodes in the tailnet.</div>
+        <div class="field"><input type="checkbox" id="input-accept-routes"></div>
+      </div>
+      <div class="row">
+        <label for="input-exit-node">Exit Node</label>
+        <div class="help">Tailscale IP or name of a node approved as an exit node. Internet traffic sent through the tunnel leaves via that node. On ROOT builds this is all camera traffic.</div>
+        <div class="field"><input id="input-exit-node" type="text" placeholder="100.x.y.z or node name (leave blank to disable)" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="input-exit-node-lan">Allow LAN Access with Exit Node</label>
+        <div class="help">Keeps the camera&apos;s local network reachable directly while an exit node is in use. Turning this off on a ROOT build can make the camera unreachable from its own LAN.</div>
+        <div class="field"><input type="checkbox" id="input-exit-node-lan" checked></div>
+      </div>
+      <div class="row">
+        <label for="input-accept-dns">Accept DNS</label>
+        <div class="help">Passes <code>--accept-dns</code> to tailscale up. Allows the tailnet to push DNS settings to this device. Off by default to avoid overriding the camera&apos;s DNS configuration.</div>
+        <div class="field"><input type="checkbox" id="input-accept-dns"></div>
+      </div>
     </div>
-    <div class="log-box" id="log-box">Loading logs...</div>
-</div>
+    <div class="card">
+      <h2>Advanced</h2>
+      <div class="row" id="http-port-row" style="display:none">
+        <label for="input-http-port">HTTP Proxy Port</label>
+        <div class="help">Port for the outbound HTTP/HTTPS proxy. Default: 8080.</div>
+        <div class="field"><input id="input-http-port" type="text" placeholder="8080" autocomplete="off"></div>
+      </div>
+      <div class="row" id="socks-port-row" style="display:none">
+        <label for="input-socks-port">SOCKS5 Proxy Port</label>
+        <div class="help">Port for the SOCKS5 proxy. Default: 1080.</div>
+        <div class="field"><input id="input-socks-port" type="text" placeholder="1080" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="input-send-logs">Send Diagnostic Logs to Tailscale</label>
+        <div class="help">Tailscale keeps up to 50 MB of logs on the camera while it uploads them. Turn off to save storage (runs with <code>--no-logs-no-support</code>); Tailscale support then cannot see this device&apos;s logs.</div>
+        <div class="field"><input type="checkbox" id="input-send-logs" checked></div>
+      </div>
+    </div>
+  </section>
 
-<div class="refresh-bar">
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-    <span>Auto-refresh every 5s</span>
-</div>
+  <section class="view" data-view="log" hidden>
+    <div class="title"><h1>Log</h1><span class="sub" id="log-count"></span></div>
+    <div class="toolbar">
+      <button id="log-scroll-btn" type="button">Scroll to bottom</button>
+    </div>
+    <div class="log-box" id="log-box" tabindex="0">Loading logs...</div>
+  </section>
+  </main>
 
 <script src="mock.js"></script>
 <script>
@@ -520,33 +140,6 @@
     var logBox = document.getElementById('log-box');
     var autoScroll = true;
 
-    // Theme
-    var toggle = document.getElementById('themeToggle');
-    var sun = document.getElementById('iconSun');
-    var moon = document.getElementById('iconMoon');
-    var root = document.documentElement;
-
-    function applyTheme(t) {
-        if (t === 'light') {
-            root.setAttribute('data-theme', 'light');
-            sun.style.display = 'none';
-            moon.style.display = 'block';
-        } else {
-            root.removeAttribute('data-theme');
-            sun.style.display = 'block';
-            moon.style.display = 'none';
-        }
-    }
-    var stored = localStorage.getItem('ts-acap-theme');
-    if (stored) applyTheme(stored);
-    else if (window.matchMedia('(prefers-color-scheme: light)').matches) applyTheme('light');
-
-    toggle.addEventListener('click', function() {
-        var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-        localStorage.setItem('ts-acap-theme', next);
-        applyTheme(next);
-    });
-
     // Log scroll
     document.getElementById('log-scroll-btn').addEventListener('click', function() {
         logBox.scrollTop = logBox.scrollHeight;
@@ -555,6 +148,9 @@
     logBox.addEventListener('scroll', function() {
         autoScroll = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
     });
+
+    // A hidden box cannot scroll: go to the newest line when the log is opened.
+    document.querySelector('[data-view="log"]').addEventListener('viewshown', () => { logBox.scrollTop = logBox.scrollHeight; autoScroll = true; });
 
     // Cache helpers - survive syslog rotation
     function cacheSet(k, v) { if (v) try { localStorage.setItem('ts-' + k, v); } catch(e){} }
@@ -713,7 +309,7 @@
         var auth = document.getElementById('auth-block');
         var info = document.getElementById('info-card');
 
-        banner.className = 'status-banner ' + r.state;
+        banner.className = 'state ' + r.state;
         var labels = { connected: 'Connected', connecting: 'Connecting...', disconnected: 'Stopped' };
         statusText.textContent = labels[r.state];
 
@@ -730,18 +326,14 @@
 
         if (r.state === 'connected') {
             document.getElementById('ts-ip').textContent = r.ip || '-';
-            document.getElementById('ts-ip').className = 'info-value' + (r.ip ? '' : ' dim');
             document.getElementById('ts-node').textContent = r.node || '-';
-            document.getElementById('ts-node').className = 'info-value' + (r.node ? '' : ' dim');
             document.getElementById('ts-tailnet').textContent = r.tailnet || '-';
-            document.getElementById('ts-tailnet').className = 'info-value' + (r.tailnet ? '' : ' dim');
             document.getElementById('ts-version').textContent = r.version || '-';
-            document.getElementById('ts-version').className = 'info-value' + (r.version ? '' : ' dim');
             info.style.display = '';
-            if (r.version) checkForUpdate(r.version);
         } else {
             info.style.display = 'none';
         }
+        document.getElementById('info-none').hidden = r.state === 'connected' || auth.style.display !== 'none';
 
         var now = new Date();
         document.getElementById('status-time').textContent =
@@ -836,51 +428,6 @@
 
     refresh();
     setInterval(refresh, 5000);
-
-    // Check for updates from GitHub
-    var installedVersion = null;
-    var autoChecked = false;
-    function checkForUpdate(currentVersion, manual) {
-        if (!currentVersion) return;
-        installedVersion = currentVersion;
-        if (!manual && autoChecked) return;
-        if (!manual) autoChecked = true;
-        var btn = document.getElementById('check-update-btn');
-        if (manual && btn) btn.textContent = 'Checking...';
-        fetch('https://api.github.com/repos/Mo3he/Axis_Cam_Tailscale/releases/latest')
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                var tag = (data.tag_name || '').replace(/^v/, '');
-                if (!tag) return;
-                if (compareVersions(tag, currentVersion) > 0) {
-                    document.getElementById('update-version').textContent = 'v' + tag;
-                    document.getElementById('update-banner').classList.add('visible');
-                    document.getElementById('ts-version').textContent = currentVersion + ' (outdated)';
-                    if (btn) btn.textContent = 'Update Available';
-                } else {
-                    if (manual && btn) btn.textContent = 'Up to date';
-                    setTimeout(function() { if (btn) btn.textContent = 'Check for Updates'; }, 3000);
-                }
-            })
-            .catch(function() {
-                if (manual && btn) btn.textContent = 'Check failed';
-                setTimeout(function() { if (btn) btn.textContent = 'Check for Updates'; }, 3000);
-            });
-    }
-
-    document.getElementById('check-update-btn').addEventListener('click', function() {
-        if (installedVersion) checkForUpdate(installedVersion, true);
-    });
-
-    function compareVersions(a, b) {
-        var pa = a.split('.').map(Number);
-        var pb = b.split('.').map(Number);
-        for (var i = 0; i < 3; i++) {
-            if ((pa[i] || 0) > (pb[i] || 0)) return 1;
-            if ((pa[i] || 0) < (pb[i] || 0)) return -1;
-        }
-        return 0;
-    }
 
     // Settings
     var PARAM_URL = '/axis-cgi/param.cgi';
@@ -1010,8 +557,8 @@
 
     function setStatus(msg, cls) {
         saveStatus.textContent = msg;
-        saveStatus.className = 'save-status' + (cls ? ' ' + cls : '');
-        if (msg) setTimeout(function() { saveStatus.textContent = ''; saveStatus.className = 'save-status'; }, 4000);
+        saveStatus.className = 'msg' + (cls ? ' ' + cls : '');
+        if (msg) setTimeout(function() { saveStatus.textContent = ''; saveStatus.className = 'msg'; }, 4000);
     }
 
     function saveViaFallback(httpPort, socksPort, authKey) {
@@ -1028,7 +575,7 @@
         return fetch(API_URL, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Tailscale-Action': 'save' },
             body: body
         })
         .then(function(r) { return r.ok ? r.text() : Promise.reject(); })
@@ -1087,6 +634,5 @@
     loadSettings();
 })();
 </script>
-
 </body>
 </html>
