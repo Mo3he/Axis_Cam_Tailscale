@@ -34,6 +34,7 @@ let openView = (name) => { location.hash = '#' + name; };
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
   const views = [...document.querySelectorAll('.view')];
+  if (!views.length) return; // one page, no menu
   const links = [...document.querySelectorAll('nav a[href^="#"]')];
   const named = (name) => views.find((view) => view.dataset.view === name);
   let first = named(firstView) || views[0];
