@@ -39,4 +39,11 @@ COPY --from=iptables /out/ /opt/app/lib/iptables/
 RUN cat lib/THIRD_PARTY.txt >> LICENSE && rm lib/THIRD_PARTY.txt && \
     printf '\n\niptables %s (netfilter.org, unmodified; GPL-2.0, lib/iptables/COPYING;\nsource: https://www.netfilter.org/projects/iptables/)\n' "$IPTABLES_VERSION" >> LICENSE
 RUN arm-linux-gnueabihf-strip -s lib/tailscale lib/tailscaled
+# AXIS OS sends no caching rules with the .js and .css files, so after an update a
+# browser could go on using those of the version before. The pages therefore ask
+# for them with a fingerprint of the page files behind the name.
+RUN v=$(find /opt/app/html -type f | LC_ALL=C sort | xargs cat | md5sum | cut -c1-8) && \
+    find /opt/app/html -name '*.html' -exec sed -i -E "s/((href|src)=\"[^\":?#]+\.(js|css))\"/\1?v=$v\"/g" {} + && \
+    grep -rqF "?v=$v" /opt/app/html
+
 RUN . /opt/axis/acapsdk/environment-setup* && acap-build -a Tailscale_VPN_run ./

@@ -32,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The menu can be reduced to its icons, with the button at the left of the header.
 - Asked to stop while it was still starting, as right after an update, the app
   could miss that and stop only after up to 90 seconds. It now stops at once.
+- After an update, the browser fetches the page's new style and script files by itself.
+  Before, it could go on using the old ones, and the page looked wrong until a forced refresh.
 
 ## 1.106.6 - 2026-12-15
 
