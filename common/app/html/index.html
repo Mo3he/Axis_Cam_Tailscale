@@ -532,6 +532,18 @@
         updateProxyDisplay(obj.HttpProxyPort, obj.Socks5Port);
     }
 
+    // Right after a start the app may not answer yet: ask again for up to a minute.
+    // Never change a form that somebody has begun to fill in.
+    var formTouched = false;
+    document.addEventListener('input', function() { formTouched = true; }, true);
+    function askApp(use, tries) {
+        return fetch(API_URL + '?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(use, function() {
+                if ((tries || 0) < 20) setTimeout(function() { askApp(use, (tries || 0) + 1); }, 3000);
+            });
+    }
+
     function loadSettings() {
         fetch(PARAM_URL + '?action=list&group=root.' + APP, { credentials: 'same-origin' })
             .then(function(r) { return r.ok ? r.text() : Promise.reject(); })
@@ -542,17 +554,11 @@
     // param.cgi shows a password parameter as ****** whether it is set or not,
     // so only the app can say whether an auth key is saved.
     function loadAuthKeySet() {
-        fetch(API_URL + '?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-            .then(function(r) { return r.ok ? r.json() : null; })
-            .then(function(obj) { if (obj) showAuthKeySet(obj.AuthKeySet === true); })
-            .catch(function() {});
+        askApp(function(obj) { showAuthKeySet(obj.AuthKeySet === true); });
     }
 
     function loadSettingsFallback() {
-        fetch(API_URL + '?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-            .then(function(r) { return r.ok ? r.json() : null; })
-            .then(function(obj) { if (obj) applyJson(obj); })
-            .catch(function() {});
+        askApp(function(obj) { if (!formTouched) applyJson(obj); });
     }
 
     function setStatus(msg, cls) {
