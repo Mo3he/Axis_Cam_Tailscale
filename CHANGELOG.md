@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 1.106.6-1 - 2026-12-23
 
+- Changes to the app; still upstream 1.106.6.
 - **Security:** another website could change the app's settings through the
   browser of somebody who was logged in to the camera. Changes now need the
   header `X-Tailscale-Action`, which other websites can't send. Scripts that change
