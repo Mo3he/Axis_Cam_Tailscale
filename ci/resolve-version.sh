@@ -124,6 +124,9 @@ BUILD=false
 RELEASE=false
 TARGET="$CURRENT"
 
+# Only a higher upstream version is built. A lookup that goes wrong can name an
+# older one (OpenConnect 9.20 instead of 9.21), which must never be packaged.
+
 if [ -n "$INPUT_VERSION" ]; then
 	TARGET=${INPUT_VERSION#v}
 	BUILD=true
@@ -134,14 +137,14 @@ elif [ "$POLICY" = mirror ]; then
 		TARGET="$UPSTREAM"
 		BUILD=true
 		RELEASE=true
-	elif [ -n "$UPSTREAM" ] && [ -n "$(pinned_upstream)" ] && [ "$UPSTREAM" != "$(pinned_upstream)" ]; then
+	elif [ -n "$UPSTREAM" ] && [ -n "$(pinned_upstream)" ] && version_gt "$UPSTREAM" "$(pinned_upstream)"; then
 		# Upstream moved without passing our version (a line kept ahead of
 		# it): build the new upstream as the next suffix of the same version.
 		BUILD=true
 		RELEASE=true
 	fi
 elif [ "$POLICY" = patch ]; then
-	if [ -n "$UPSTREAM" ] && [ "$UPSTREAM" != "$(pin_value)" ]; then
+	if [ -n "$UPSTREAM" ] && version_gt "$UPSTREAM" "$(pin_value)"; then
 		TARGET=$(bump_patch "$CURRENT")
 		BUILD=true
 		RELEASE=true
