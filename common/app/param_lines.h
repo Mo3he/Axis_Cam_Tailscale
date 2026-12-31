@@ -21,11 +21,13 @@
  * replaced by a comma), or NULL when it has none. Free with g_free. */
 gchar *param_lines_clean(const gchar *value);
 
-/* Rewrites every parameter of the app that contains a line break, now and
- * every 30 s, and notes the values for param_lines_register. Call it right
- * after ax_parameter_new, before the app reads its parameters, from the main
- * loop thread, never from a parameter callback (axparameter calls there can
- * deadlock). */
+/* Rewrites every parameter of the app that contains a line break, now, and
+ * notes the values for param_lines_register. Call it right after
+ * ax_parameter_new, before the app reads its parameters, from the main loop
+ * thread, never from a parameter callback (axparameter calls there can
+ * deadlock).
+ * It does not look again on a timer: a parameter that changes while the app
+ * reads one makes AXIS OS and the app wait for each other for 20 s. */
 void param_lines_watch(AXParameter *handle);
 
 /* Use instead of ax_parameter_register_callback. Also compares the parameter
@@ -33,6 +35,11 @@ void param_lines_watch(AXParameter *handle);
  * and calls callback for a change that was not reported. */
 gboolean param_lines_register(AXParameter *handle, const gchar *name, AXParameterCallback *callback,
                               gpointer user_data, GError **error);
+
+/* Repairs the parameters a few seconds after a change to a value with a line
+ * break. param_lines_register does this for the app; call it from the app's own
+ * callback only when it uses ax_parameter_register_callback. */
+void param_lines_changed(AXParameter *handle, const gchar *value);
 
 /* Checks every parameter once; call after the app saved settings itself.
  * Returns the number of values rewritten. */

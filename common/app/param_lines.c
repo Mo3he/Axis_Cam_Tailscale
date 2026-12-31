@@ -3,10 +3,12 @@
 #include <string.h>
 #include <syslog.h>
 
-#define PARAM_LINES_INTERVAL_S 30
+#define PARAM_LINES_RETRY_S 5
+#define PARAM_LINES_TRIES 5
 #define PARAM_LINES_MISSED_S 5
 
 typedef struct {
+    AXParameter *handle;
     gchar *name;
     gchar *value; /* the last one the app was told about */
     AXParameterCallback *callback;
@@ -83,9 +85,22 @@ guint param_lines_repair(AXParameter *handle) {
     return repaired;
 }
 
-static gboolean param_lines_tick(gpointer handle) {
-    param_lines_repair(handle);
-    return G_SOURCE_CONTINUE;
+static guint repair_tries; /* left; 0: no repair is planned */
+
+static gboolean repair_soon(gpointer handle) {
+    if (param_lines_repair(handle) > 0)
+        repair_tries = 0;
+    else
+        repair_tries--;
+    return repair_tries > 0 ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
+}
+
+void param_lines_changed(AXParameter *handle, const gchar *value) {
+    if (!handle || !value || !strpbrk(value, "\r\n"))
+        return;
+    if (repair_tries == 0)
+        g_timeout_add_seconds(PARAM_LINES_RETRY_S, repair_soon, handle);
+    repair_tries = PARAM_LINES_TRIES;
 }
 
 static void note_first_values(AXParameter *handle) {
@@ -107,6 +122,7 @@ static void on_change(const gchar *name, const gchar *value, gpointer data) {
     Registered *entry = data;
     g_free(entry->value);
     entry->value = g_strdup(value ? value : "");
+    param_lines_changed(entry->handle, value);
     entry->callback(name, value, entry->user_data);
 }
 
@@ -137,12 +153,12 @@ void param_lines_watch(AXParameter *handle) {
     param_lines_repair(handle);
     note_first_values(handle);
     g_idle_add(loop_started, handle);
-    g_timeout_add_seconds(PARAM_LINES_INTERVAL_S, param_lines_tick, handle);
 }
 
 gboolean param_lines_register(AXParameter *handle, const gchar *name, AXParameterCallback *callback,
                               gpointer user_data, GError **error) {
     Registered *entry = g_new0(Registered, 1);
+    entry->handle = handle;
     entry->name = g_strdup(name);
     entry->callback = callback;
     entry->user_data = user_data;

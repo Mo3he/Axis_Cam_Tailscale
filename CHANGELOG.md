@@ -5,6 +5,12 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- A setting changed at the moment when the app looked through its settings, which it
+  did every 30 seconds, could take 20 seconds or more to save, and the app stood still
+  that long. The app no longer looks on a timer: the camera tells it about each change.
+
 ## 1.106.6-1 - 2026-12-23
 
 - Changes to the app; still upstream 1.106.6.
